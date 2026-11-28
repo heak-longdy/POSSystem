@@ -169,6 +169,10 @@ class OrderBulkPrintTest extends TestCase
         $response->assertSee(route('admin-order-bulk-print-preview'));
         $response->assertSee('btn-print-delivery-v1');
         $response->assertSee(__('order_bulk_print.selection.print_delivery_slips_v1'));
+        $response->assertSee('bulk-slip-dropdown');
+        $response->assertSee('bulk-slip-dropdown-menu');
+        $response->assertSee(__('order_bulk_print.selection.print_delivery_slips'));
+        $response->assertSee(__('order_bulk_print.selection.print_delivery_slips_v2'));
     }
 
     public function test_bulk_print_translates_status_column_in_khmer_and_english(): void
@@ -230,6 +234,60 @@ class OrderBulkPrintTest extends TestCase
             'count' => 1,
             'ids' => [$orderA->id],
         ]);
+    }
+
+    public function test_bulk_print_supports_filtering_by_created_by(): void
+    {
+        $creatorA = User::forceCreate(['name' => 'Alice Filter', 'status' => 1]);
+        $creatorB = User::forceCreate(['name' => 'Bob Filter', 'status' => 1]);
+
+        $this->permittedUser->update(['role' => 'super_admin', 'data_access' => 'all']);
+
+        $orderA = $this->createOrder(['invoice_number' => 'INV-CR-ALICE', 'created_by' => $creatorA->id]);
+        $orderB = $this->createOrder(['invoice_number' => 'INV-CR-BOB', 'created_by' => $creatorB->id]);
+
+        $this->actingAs($this->permittedUser);
+
+        // Index renders Created By select2 filter and filters rows by created_by
+        $response = $this->get(route('admin-order-bulk-print-index', ['created_by' => $creatorA->id]))
+            ->assertOk();
+
+        $response->assertSee('id="bulk_created_by"', false);
+        $response->assertSee('name="created_by"', false);
+        $response->assertSee(__('order_bulk_print.filters.created_by'));
+        $response->assertSee(__('order_bulk_print.filters.all_creators'));
+        $response->assertSee('INV-CR-ALICE');
+        $response->assertDontSee('INV-CR-BOB');
+
+        // Status tabs preserve created_by query parameter
+        $response->assertSee('created_by=' . $creatorA->id, false);
+
+        // Selection endpoint obeys created_by filter
+        $selectionRes = $this->postJson(route('admin-order-bulk-print-selection', ['created_by' => $creatorB->id]));
+        $selectionRes->assertOk()->assertJson([
+            'success' => true,
+            'count' => 1,
+            'ids' => [$orderB->id],
+        ]);
+    }
+
+    public function test_bulk_print_created_by_dropdown_respects_own_data_access(): void
+    {
+        $otherUser = User::forceCreate(['name' => 'Hidden Staff', 'status' => 1]);
+
+        $this->actingAs($this->permittedUser);
+
+        $response = $this->get(route('admin-order-bulk-print-index'))
+            ->assertOk();
+
+        $response->assertSee($this->permittedUser->name);
+        $response->assertDontSee('Hidden Staff');
+
+        // Restricted user cannot bypass own-data scope via created_by filter
+        $this->createOrder(['invoice_number' => 'INV-OTHER-USER', 'created_by' => $otherUser->id]);
+        $filtered = $this->get(route('admin-order-bulk-print-index', ['created_by' => $otherUser->id]))
+            ->assertOk();
+        $filtered->assertDontSee('INV-OTHER-USER');
     }
 
     public function test_bulk_print_displays_soft_deleted_creator(): void
@@ -395,7 +453,7 @@ class OrderBulkPrintTest extends TestCase
 
         $responseV1En->assertSee('INV-001');
         $responseV1En->assertSee('INV-002');
-        $responseV1En->assertSee('Bulk Delivery Slip V1 Preview');
+        $responseV1En->assertSee('Bulk Delivery Slip (With Shop Info) Preview');
         $responseV1En->assertSee('Delivery Slip List');
         $responseV1En->assertSee('bulk-invoice-sidebar');
         $responseV1En->assertSee('btn-view-order-detail');
@@ -409,6 +467,39 @@ class OrderBulkPrintTest extends TestCase
 
         $responseV1Km->assertSee('វិក្ក័យបត្រ');
         $responseV1Km->assertSee('bulk_print_delivery_slip_v1_' . $order1->id . '_km');
+
+        // Test Delivery Slip V2 preview in English and Khmer (no Depot, District, or Created By header fields)
+        $responseV2En = $this->post(route('admin-order-bulk-print-preview'), [
+            'document_type' => 'delivery_slip_v2',
+            'print_locale' => 'en',
+            'order_ids' => [$order1->id, $order2->id],
+        ])->assertOk();
+
+        $responseV2En->assertSee('INV-001');
+        $responseV2En->assertSee('INV-002');
+        $responseV2En->assertSee('Bulk Delivery Slip (Customer Only) Preview');
+        $responseV2En->assertSee('Delivery Slip List');
+        $responseV2En->assertSee('bulk-invoice-sidebar');
+        $responseV2En->assertSee('btn-view-order-detail');
+        $responseV2En->assertSee('Bonus (Free)');
+        $responseV2En->assertSee('bulk_print_delivery_slip_v2_' . $order1->id . '_en');
+        $responseV2En->assertDontSee('Depot Name:');
+        $responseV2En->assertDontSee('District / City:');
+        $responseV2En->assertDontSee('Created By:');
+        $responseV2En->assertDontSee('slip-info-col col-depot');
+        $responseV2En->assertDontSee('slip-info-col col-dist');
+
+        $responseV2Km = $this->post(route('admin-order-bulk-print-preview'), [
+            'document_type' => 'delivery_slip_v2',
+            'print_locale' => 'km',
+            'order_ids' => [$order1->id, $order2->id],
+        ])->assertOk();
+
+        $responseV2Km->assertSee('វិក្ក័យបត្រ');
+        $responseV2Km->assertSee('ថែមជូន (Free)');
+        $responseV2Km->assertSee('bulk_print_delivery_slip_v2_' . $order1->id . '_km');
+        $responseV2Km->assertDontSee('slip-info-col col-depot');
+        $responseV2Km->assertDontSee('slip-info-col col-dist');
 
         // Test GET preview request as fetched by MDI tab manager
         $responseGet = $this->get(route('admin-order-bulk-print-preview', [
@@ -513,5 +604,15 @@ class OrderBulkPrintTest extends TestCase
         $this->assertStringContainsString('N/A', $htmlSlip);
         $this->assertStringNotContainsString('undefined', $htmlSlip);
         $this->assertStringNotContainsString('---', $htmlSlip);
+
+        // Test Delivery Slip Template 2 V2
+        $htmlSlipV2 = view('admin::pages.order.invoice-template-02-v2', [
+            'order' => $order,
+            'printLocale' => 'en',
+        ])->render();
+
+        $this->assertStringContainsString('N/A', $htmlSlipV2);
+        $this->assertStringNotContainsString('undefined', $htmlSlipV2);
+        $this->assertStringNotContainsString('---', $htmlSlipV2);
     }
 }

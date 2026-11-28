@@ -353,6 +353,74 @@
             transform: translateY(-1px);
         }
 
+        .btn-print-delivery-v2 {
+            background: #0d9488;
+            color: #ffffff;
+        }
+
+        .btn-print-delivery-v2:hover {
+            background: #0f766e;
+            transform: translateY(-1px);
+        }
+
+        .bulk-slip-dropdown {
+            position: relative;
+            display: inline-flex;
+        }
+
+        .bulk-slip-chevron {
+            font-size: 16px;
+            transition: transform 0.15s ease;
+        }
+
+        .bulk-slip-chevron.is-open {
+            transform: rotate(180deg);
+        }
+
+        .bulk-slip-dropdown-menu {
+            position: absolute;
+            top: calc(100% + 6px);
+            left: 0;
+            min-width: 280px;
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-radius: 9px;
+            box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.22), 0 4px 10px -4px rgba(15, 23, 42, 0.12);
+            padding: 6px;
+            z-index: 150;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .bulk-slip-dropdown-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            width: 100%;
+            padding: 9px 12px;
+            border: none;
+            background: transparent;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #1e293b !important;
+            text-align: left !important; 
+            cursor: pointer !important;
+            transition: background-color 0.15s ease, color 0.15s ease;
+        }
+
+        .bulk-slip-dropdown-item:hover {
+            background: #ecfdf5 !important;
+            color: #047857 !important;
+        }
+
+        .bulk-slip-dropdown-item i {
+            font-size: 15px;
+            color: #059669 !important;
+            flex-shrink: 0 !important;
+        }
+
         .btn-print-consolidated {
             background: #0284c7;
             color: #ffffff;
@@ -573,6 +641,26 @@
                         </div>
                     </div>
 
+                    <!-- Created By Filter -->
+                    <div class="filter-field">
+                        <label for="bulk_created_by" class="filter-label">{{ __('order_bulk_print.filters.created_by') }}</label>
+                        <div class="select2Group">
+                            <select name="created_by" id="bulk_created_by" class="SelectField select2">
+                                <option value="">{{ __('order_bulk_print.filters.all_creators') }}</option>
+                                @foreach (($creators ?? collect()) as $creator)
+                                    <option value="{{ $creator->id }}" {{ (string) request('created_by') === (string) $creator->id ? 'selected' : '' }}>
+                                        {{ $creator->name }}
+                                    </option>
+                                @endforeach
+                            </select>
+                            <div class="select2Reset" x-show="filterValues.created_by" @click.stop="resetCreatedByFilter()" title="{{ __('order_bulk_print.filters.reset') }}" style="display: none;">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+                                    <path d="m16.192 6.344-4.243 4.242-4.242-4.242-1.414 1.414L10.535 12l-4.242 4.242 1.414 1.414 4.242-4.242 4.243 4.242 1.414-1.414L13.364 12l4.242-4.242z"></path>
+                                </svg>
+                            </div>
+                        </div>
+                    </div>
+
                     <!-- From Date -->
                     <div class="filter-field">
                         <label for="bulk_from_date" class="filter-label">{{ __('order_bulk_print.filters.from_date') }}</label>
@@ -641,9 +729,28 @@
                     <i class="bx bx-printer"></i> {{ __('order_bulk_print.selection.print_invoices') }}
                 </button>
 
-                <button type="button" class="btn-bulk-action btn-print-delivery" @click="submitPrint('delivery_slip')">
-                    <i class="bx bx-file"></i> {{ __('order_bulk_print.selection.print_delivery_slips') }}
-                </button>
+                <div class="bulk-slip-dropdown" @click.outside="openSlipDropdown = false" @keydown.escape.window="openSlipDropdown = false">
+                    <button type="button"
+                            class="btn-bulk-action btn-print-delivery"
+                            @click="openSlipDropdown = !openSlipDropdown"
+                            :aria-expanded="openSlipDropdown.toString()"
+                            aria-haspopup="true">
+                        <i class="bx bx-file"></i>
+                        <span>{{ __('order_bulk_print.selection.print_delivery_slips') }}</span>
+                        <i class="bx bx-chevron-down bulk-slip-chevron" :class="{ 'is-open': openSlipDropdown }"></i>
+                    </button>
+
+                    <div class="bulk-slip-dropdown-menu" x-show="openSlipDropdown" x-transition.opacity.duration.150ms style="display: none;" role="menu">
+                        <button type="button" class="bulk-slip-dropdown-item" role="menuitem" @click="openSlipDropdown = false; submitPrint('delivery_slip')">
+                            <i class="bx bx-file"></i>
+                            <span>{{ __('order_bulk_print.selection.print_delivery_slips_v1') }}</span>
+                        </button>
+                        <button type="button" class="bulk-slip-dropdown-item" role="menuitem" @click="openSlipDropdown = false; submitPrint('delivery_slip_v2')">
+                            <i class="bx bx-file"></i>
+                            <span>{{ __('order_bulk_print.selection.print_delivery_slips_v2') }}</span>
+                        </button>
+                    </div>
+                </div>
 
                 <!-- <button type="button" class="btn-bulk-action btn-print-delivery-v1" @click="submitPrint('delivery_slip_v1')">
                     <i class="bx bx-file"></i> {{ __('order_bulk_print.selection.print_delivery_slips_v1') }}
@@ -770,15 +877,17 @@
                 allMatchingSelected: false,
                 selectionStorageKey: 'pos_order_bulk_print_selection_{{ auth()->id() }}',
                 // Use the rendered filters: the MDI tab can differ from window.location.
-                selectionContext: {{ \Illuminate\Support\Js::from([$status, $paymentStatus, (string) request('shop_id', ''), $fromDate, $toDate, $search]) }},
+                selectionContext: {{ \Illuminate\Support\Js::from([$status, $paymentStatus, (string) request('shop_id', ''), $fromDate, $toDate, $search, (string) request('created_by', '')]) }},
                 totalMatchingCount: {{ (int) $orders->total() }},
                 currentPageIds: {{ json_encode($orders->pluck('id')->all()) }},
                 maxOrders: {{ (int) $maxOrders }},
                 maxDetailRows: {{ (int) $maxDetailRows }},
                 selectedLanguage: '{{ app()->getLocale() === 'km' ? 'km' : 'en' }}',
+                openSlipDropdown: false,
                 isLoadingMatching: false,
                 filterValues: {
-                    shop_id: '{{ request('shop_id') }}',
+                    shop_id: @js((string) request('shop_id', '')),
+                    created_by: @js((string) request('created_by', '')),
                 },
 
                 init() {
@@ -845,24 +954,37 @@
                 initSelect2() {
                     if (!window.jQuery || !$.fn.select2) return;
 
-                    const $select = $('#bulk_shop_id');
-                    if (!$select.length || $select.hasClass('select2-hidden-accessible')) return;
+                    [
+                        { selector: '#bulk_shop_id', key: 'shop_id', placeholder: @js(__('order_bulk_print.filters.all_shops')) },
+                        { selector: '#bulk_created_by', key: 'created_by', placeholder: @js(__('order_bulk_print.filters.all_creators')) },
+                    ].forEach(({ selector, key, placeholder }) => {
+                        const $select = $(this.$el).find(selector);
+                        if (!$select.length || $select.hasClass('select2-hidden-accessible')) return;
 
-                    $select.select2({
-                        placeholder: '{{ __('order_bulk_print.filters.all_shops') }}',
-                        width: '100%'
-                    }).on('select2:open', function() {
-                        if (typeof window.$select2FocusInputSearch === 'function') {
-                            window.$select2FocusInputSearch();
-                        }
-                    }).on('change select2:select select2:clear select2:unselect', (e) => {
-                        this.filterValues.shop_id = $select.val() || '';
+                        $select.select2({
+                            placeholder,
+                            width: '100%'
+                        }).on('select2:open', function() {
+                            if (typeof window.$select2FocusInputSearch === 'function') {
+                                window.$select2FocusInputSearch();
+                            }
+                        }).on('change select2:select select2:clear select2:unselect', () => {
+                            this.filterValues[key] = $select.val() || '';
+                        });
                     });
                 },
 
+                resetFilterSelect(selector, key) {
+                    $(this.$el).find(selector).val('').trigger('change');
+                    this.filterValues[key] = '';
+                },
+
                 resetShopFilter() {
-                    $('#bulk_shop_id').val('').trigger('change');
-                    this.filterValues.shop_id = '';
+                    this.resetFilterSelect('#bulk_shop_id', 'shop_id');
+                },
+
+                resetCreatedByFilter() {
+                    this.resetFilterSelect('#bulk_created_by', 'created_by');
                 },
 
                 initDatepickers() {
@@ -1041,6 +1163,9 @@
                         iconClass = 'bx bx-file';
                     } else if (docType === 'delivery_slip_v1') {
                         titlePrefix = '{{ __('order_bulk_print.preview.title_delivery_slip_v1') }}';
+                        iconClass = 'bx bx-file';
+                    } else if (docType === 'delivery_slip_v2') {
+                        titlePrefix = '{{ __('order_bulk_print.preview.title_delivery_slip_v2') }}';
                         iconClass = 'bx bx-file';
                     } else {
                         titlePrefix = '{{ __('order_bulk_print.preview.title_consolidated') }}';

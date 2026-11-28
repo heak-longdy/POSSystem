@@ -5,28 +5,31 @@
                 <div class="row table-row-5">
                     <span>{{ __('global.table.no') }}</span>
                 </div>
-                <div class="row table-row-20 textLeft">
+                <div class="row table-row-6">
+                    <span>{{ __('stock_in.table.id') }}</span>
+                </div>
+                <div class="row table-row-14 textLeft">
                     <span>{{ __('stock_in.table.supplier') }}</span>
                 </div>
-                <div class="row table-row-17 textLeft">
+                <div class="row table-row-13 textLeft">
                     <span>{{ __('stock_in.table.shop') }}</span>
                 </div>
-                <div class="row table-row-10">
+                <div class="row table-row-9">
                     <span>{{ __('stock_in.table.date') }}</span>
                 </div>
-                <div class="row table-row-10 textRight">
+                <div class="row table-row-9 textRight">
                     <span>{{ __('stock_in.table.total_amount') }}</span>
                 </div>
-                <div class="row table-row-10 textRight">
+                <div class="row table-row-9 textRight">
                     <span>{{ __('stock_in.table.paid_amount') }}</span>
                 </div>
-                <div class="row table-row-10 textRight">
+                <div class="row table-row-9 textRight">
                     <span>{{ __('stock_in.table.remaining_amount') }}</span>
                 </div>
-                <div class="row table-row-10">
+                <div class="row table-row-9">
                     <span>{{ __('stock_in.table.order_status') }}</span>
                 </div>
-                <div class="row table-row-8">
+                <div class="row table-row-7">
                     <span>{{ __('stock_in.table.payment_status') }}</span>
                 </div>
                 <div class="row table-row-10">
@@ -39,25 +42,34 @@
                         <div class="row table-row-5">
                             <span>{!! $data->currentPage() * $data->perPage() - $data->perPage() + ($index + 1) !!}</span>
                         </div>
-                        <div class="row table-row-20 textLeft">
+                        <div class="row table-row-6">
+                            @if (\App\Support\AdminPermissions::allowsAction($routeName, 'view'))
+                                <a href="{!! route('admin-' . $routeName . '-view', $item->id) !!}" class="po-number-link">
+                                    <strong>{{ $item->id }}</strong>
+                                </a>
+                            @else
+                                <span>{{ $item->id }}</span>
+                            @endif
+                        </div>
+                        <div class="row table-row-14 textLeft">
                             <span>{{ $item->supplier_title }}</span>
                         </div>
-                        <div class="row table-row-17 textLeft">
+                        <div class="row table-row-13 textLeft">
                             <span>{{ $item->shop_title }}</span>
                         </div>
-                        <div class="row table-row-10">
+                        <div class="row table-row-9">
                             <span>{{ $item->created_date }}</span>
                         </div>
-                        <div class="row table-row-10 textRight font-bold text-slate-700">
+                        <div class="row table-row-9 textRight font-bold text-slate-700">
                             <span>{{ $item->formatted_total_amount }}</span>
                         </div>
-                        <div class="row table-row-10 textRight font-semibold text-emerald-600">
+                        <div class="row table-row-9 textRight font-semibold text-emerald-600">
                             <span>{{ $item->formatted_paid_amount }}</span>
                         </div>
-                        <div class="row table-row-10 textRight font-semibold {{ $item->remaining_amount > 0 ? 'text-rose-600' : 'text-slate-500' }}">
+                        <div class="row table-row-9 textRight font-semibold {{ $item->remaining_amount > 0 ? 'text-rose-600' : 'text-slate-500' }}">
                             <span>{{ $item->formatted_remaining_amount }}</span>
                         </div>
-                        <div class="row table-row-10">
+                        <div class="row table-row-9">
                             @php
                                 $statusClass = match($item->order_status) {
                                     'draft' => 'badge-draft',
@@ -72,7 +84,7 @@
                                 {{ $item->order_status_title }}
                             </span>
                         </div>
-                        <div class="row table-row-8">
+                        <div class="row table-row-7">
                             @php
                                 $payClass = match($item->payment_status) {
                                     'unpaid' => 'badge-unpaid',
@@ -87,47 +99,54 @@
                         </div>
                         <div class="row table-row-10 action-cell">
                             <div class="action-buttons-wrap">
-                                <a href="{!! route('admin-' . $routeName . '-view', $item->id) !!}" class="btn-action-icon" title="{{ __('global.action.view') }}">
-                                    <i class='bx bx-show'></i>
-                                </a>
+                                @if (\App\Support\AdminPermissions::allowsAction($routeName, 'view'))
+                                    <a href="{!! route('admin-' . $routeName . '-view', $item->id) !!}" class="btn-action-icon" title="{{ __('global.action.view') }}">
+                                        <i class='bx bx-show'></i>
+                                    </a>
+                                @endif
                                 @if (!$item->trashed())
-                                    @if ($item->can_edit)
+                                    @if ($item->can_edit && \App\Support\AdminPermissions::allowsAction($routeName, 'edit'))
                                         <a href="{!! route('admin-' . $routeName . '-edit', $item->id) !!}" class="btn-action-icon" title="{{ __('global.action.edit') }}">
                                             <i class='bx bx-edit-alt'></i>
                                         </a>
                                     @endif
-                                    @if ($item->can_receive)
-                                        <button type="button" class="btn-action-icon text-primary" title="{{ __('stock_in.action.partial_received') ?? 'Partial Received' }}"
-                                            @click="openPartialReceiveModal({{ $item }})">
-                                            <i class='bx bx-package'></i>
-                                        </button>
+                                    @if ($item->can_receive && \App\Support\AdminPermissions::allowsAction($routeName, 'full-receive'))
                                         <button type="button" class="btn-action-icon text-success" title="{{ __('stock_in.action.fully_received') ?? 'Fully Received' }}"
                                             @click="markAsFullyReceived({{ $item }})">
                                             <i class='bx bx-check-double'></i>
                                         </button>
                                     @endif
-                                    @if ($item->can_pay)
+                                    @if ($item->can_pay && \App\Support\AdminPermissions::allowsAction($routeName, 'add-payment'))
+                                        <button type="button" class="btn-action-icon text-success" title="{{ __('stock_in.button.add_payment') ?? 'Add Payment' }}"
+                                            @click="openAddPaymentModal({{ $item }})">
+                                            <i class='bx bx-plus-circle'></i>
+                                        </button>
+                                    @endif
+                                    @if ($item->can_pay && \App\Support\AdminPermissions::allowsAction($routeName, 'paid'))
                                         <button type="button" class="btn-action-icon text-success" title="{{ __('stock_in.action.mark_as_paid') ?? 'Payment Status (Paid)' }}"
                                             @click="markAsPaid({{ $item }})">
                                             <i class='bx bx-credit-card-front'></i>
                                         </button>
                                     @endif
-                                    <a href="{!! route('admin-' . $routeName . '-print', $item->id) !!}" target="_blank" class="btn-action-icon" title="{{ __('stock_in.button.print') }}">
-                                        <i class='bx bx-printer'></i>
-                                    </a>
-                                    <button type="button" class="btn-action-icon text-danger" title="{{ __('global.action.delete') }}"
-                                        @click="verifyDelete({{ $item->id }}, '{{ $item->purchase_number ?: ($item->reference_no ?: '#' . $item->id) }}')">
-                                        <i class='bx bx-trash'></i>
-                                    </button>
+                                    @if ($item->can_delete && \App\Support\AdminPermissions::allowsAction($routeName, 'delete'))
+                                        <button type="button" class="btn-action-icon text-danger" title="{{ __('global.action.delete') }}"
+                                            @click="verifyDelete({{ $item->id }}, '{{ $item->purchase_number ?: ($item->reference_no ?: '#' . $item->id) }}')">
+                                            <i class='bx bx-trash'></i>
+                                        </button>
+                                    @endif
                                 @else
-                                    <button type="button" class="btn-action-icon text-success" title="{{ __('global.action.restore') }}"
-                                        @click="verifyRestore({{ $item->id }}, '{{ $item->purchase_number ?: ($item->reference_no ?: '#' . $item->id) }}')">
-                                        <i class='bx bx-refresh'></i>
-                                    </button>
-                                    <button type="button" class="btn-action-icon text-danger" title="{{ __('global.action.destroy') }}"
-                                        @click="verifyDestroy({{ $item->id }}, '{{ $item->purchase_number ?: ($item->reference_no ?: '#' . $item->id) }}')">
-                                        <i class='bx bx-x-circle'></i>
-                                    </button>
+                                    @if (\App\Support\AdminPermissions::allowsAction($routeName, 'restore'))
+                                        <button type="button" class="btn-action-icon text-success" title="{{ __('global.action.restore') }}"
+                                            @click="verifyRestore({{ $item->id }}, '{{ $item->purchase_number ?: ($item->reference_no ?: '#' . $item->id) }}')">
+                                            <i class='bx bx-refresh'></i>
+                                        </button>
+                                    @endif
+                                    @if (\App\Support\AdminPermissions::allowsAction($routeName, 'destroy'))
+                                        <button type="button" class="btn-action-icon text-danger" title="{{ __('global.action.destroy') }}"
+                                            @click="verifyDestroy({{ $item->id }}, '{{ $item->purchase_number ?: ($item->reference_no ?: '#' . $item->id) }}')">
+                                            <i class='bx bx-x-circle'></i>
+                                        </button>
+                                    @endif
                                 @endif
                             </div>
                         </div>

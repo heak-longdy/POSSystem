@@ -48,7 +48,7 @@ class StockInRequest extends FormRequest
                 'required',
                 Rule::exists('products', 'id')->where('status', 1),
             ];
-            $rules['items.*.qty'] = 'required|numeric|min:0.01';
+            $rules['items.*.qty'] = 'required|integer|min:1';
             $rules['items.*.unit_cost'] = 'nullable|numeric|min:0';
             $rules['items.*.remark'] = 'nullable|string|max:1000';
         } else {
@@ -56,7 +56,7 @@ class StockInRequest extends FormRequest
                 'required',
                 Rule::exists('products', 'id')->where('status', 1),
             ];
-            $rules['qty'] = 'required|numeric|min:0.01';
+            $rules['qty'] = 'required|integer|min:1';
             $rules['unit_cost'] = 'nullable|numeric|min:0';
         }
 
@@ -73,15 +73,15 @@ class StockInRequest extends FormRequest
             'product_id.required'         => __('stock_in.validation.product_required') ?? 'Product is required',
             'product_id.exists'           => __('stock_in.validation.product_invalid') ?? 'Selected product is invalid',
             'qty.required'                => __('stock_in.validation.qty_required') ?? 'Quantity is required',
-            'qty.numeric'                 => __('stock_in.validation.qty_integer') ?? 'Quantity must be a valid number',
-            'qty.min'                     => __('stock_in.validation.qty_min') ?? 'Quantity must be at least 0.01',
+            'qty.integer'                 => __('stock_in.validation.qty_integer') ?? 'Quantity must be a whole number',
+            'qty.min'                     => __('stock_in.validation.qty_min') ?? 'Quantity must be at least 1',
             'items.required'              => __('stock_in.validation.items_required') ?? 'At least one item is required',
             'items.min'                   => __('stock_in.validation.items_min') ?? 'At least one item is required',
             'items.*.product_id.required' => __('stock_in.validation.product_required') ?? 'Product is required',
             'items.*.product_id.exists'   => __('stock_in.validation.product_invalid') ?? 'Selected product is invalid',
             'items.*.qty.required'        => __('stock_in.validation.qty_required') ?? 'Quantity is required',
-            'items.*.qty.numeric'         => __('stock_in.validation.qty_integer') ?? 'Quantity must be a valid number',
-            'items.*.qty.min'             => __('stock_in.validation.qty_min') ?? 'Quantity must be at least 0.01',
+            'items.*.qty.integer'         => __('stock_in.validation.qty_integer') ?? 'Quantity must be a whole number',
+            'items.*.qty.min'             => __('stock_in.validation.qty_min') ?? 'Quantity must be at least 1',
             'items.*.remark.max'          => __('stock_in.validation.remark_max') ?? 'Item remark is too long',
             'remark.max'                  => __('stock_in.validation.remark_max') ?? 'General remark is too long',
         ];

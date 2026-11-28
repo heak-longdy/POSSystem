@@ -74,12 +74,24 @@ class AdminPermissions
         'receive' => 'update',
         'receive-all' => 'update',
         'full-receive' => 'update',
-        'partial-receive' => 'update',
         'payment' => 'update',
         'items' => 'view',
         'print' => 'view',
         'delete' => 'delete',
         'delete-payment' => 'delete',
+        'payment-delete' => 'delete',
+    ];
+
+    /**
+     * Action aliases that resolve to a dedicated extra action when configured on a module.
+     */
+    protected const EXTRA_ACTION_ALIASES = [
+        'detail' => ['detail'],
+        'full-receive' => ['full-receive', 'fully-received'],
+        'add-payment' => ['add-payment', 'payment', 'store-payment'],
+        'paid' => ['paid', 'update-payment-status', 'payment-status'],
+        'delete-payment' => ['delete-payment', 'payment-delete'],
+        'print' => ['print'],
     ];
 
     /**
@@ -127,7 +139,6 @@ class AdminPermissions
      */
     protected const STATIC_ROUTE_PERMISSIONS = [
         'admin-dashboard' => ['dashboard-view'],
-        'admin-stock-in-products' => ['stock-in-view', 'stock-in-create', 'stock-in-update'],
         'admin-stock-on-hand-onFind' => [
             'stock-on-hand-view',
             'stock-out-create',
@@ -254,23 +265,21 @@ class AdminPermissions
             return [$module . '-' . ($hasDedicatedExcel ? 'excel' : 'view')];
         }
 
-        if ($action === 'detail') {
-            $hasDedicatedDetail = in_array('detail', config('admin_permissions.extra_actions.' . $module, []));
-            if ($hasDedicatedDetail) {
-                return [$module . '-detail'];
+        if ($action === 'products') {
+            return [$module . '-view', $module . '-create', $module . '-update'];
+        }
+
+        $extraActions = config('admin_permissions.extra_actions.' . $module, []);
+        if (!empty($extraActions)) {
+            if (in_array($action, $extraActions, true)) {
+                return [$module . '-' . $action];
             }
-        }
 
-        if (in_array($action, ['receive', 'partial-receive', 'full-receive', 'fully-received'], true)) {
-            return [$module . '-update', $module . '-create'];
-        }
-
-        if (in_array($action, ['paid', 'payment', 'update-payment-status', 'payment-status'], true)) {
-            return [$module . '-update', $module . '-create'];
-        }
-
-        if (in_array($action, ['print', 'items'], true)) {
-            return [$module . '-view'];
+            foreach (static::EXTRA_ACTION_ALIASES as $extraAction => $aliases) {
+                if (in_array($action, $aliases, true) && in_array($extraAction, $extraActions, true)) {
+                    return [$module . '-' . $extraAction];
+                }
+            }
         }
 
         if (isset(static::BASE_ACTION_ABILITIES[$action])) {

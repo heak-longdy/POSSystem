@@ -142,10 +142,30 @@
                                 <span>{{ __('order.detail.print_invoice') }}</span>
                             </button>
 
-                            <button type="button" class="btn btn-system btn-system-outline" @click="printTemplate2V1()">
-                                <i data-feather="printer"></i>
-                                <span>{{ __('order.detail.print_slip') }}</span>
-                            </button>
+                            <div class="slip-dropdown-wrap" @click.outside="openSlipDropdown = false" @keydown.escape.window="openSlipDropdown = false">
+                                <button type="button"
+                                        class="btn btn-system btn-system-outline slip-dropdown-trigger"
+                                        @click="openSlipDropdown = !openSlipDropdown"
+                                        :aria-expanded="openSlipDropdown.toString()"
+                                        aria-haspopup="true">
+                                    <i data-feather="printer"></i>
+                                    <span>{{ __('order.detail.print_slip') }}</span>
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="slip-chevron" :class="{ 'is-open': openSlipDropdown }" aria-hidden="true">
+                                        <polyline points="6 9 12 15 18 9"></polyline>
+                                    </svg>
+                                </button>
+
+                                <div class="slip-dropdown-menu" x-show="openSlipDropdown" x-transition.opacity.duration.150ms style="display: none;" role="menu">
+                                    <button type="button" class="slip-dropdown-item" role="menuitem" @click="openSlipDropdown = false; printTemplate2V1()">
+                                        <i data-feather="printer"></i>
+                                        <span>{{ __('order.detail.print_slip_v1') }}</span>
+                                    </button>
+                                    <button type="button" class="slip-dropdown-item" role="menuitem" @click="openSlipDropdown = false; printTemplate2V2()">
+                                        <i data-feather="printer"></i>
+                                        <span>{{ __('order.detail.print_slip_v2') }}</span>
+                                    </button>
+                                </div>
+                            </div>
 
                             <!-- <button type="button" class="btn btn-system btn-system-outline" @click="printTemplate2V1()">
                                 <i data-feather="printer"></i>
@@ -919,6 +939,14 @@
                 </div>
                 <div class="print-only-invoice print-template-2-v1 print-lang-en">
                     @include('admin::pages.order.invoice-template-02-v1', ['printLocale' => 'en'])
+                </div>
+
+                <!-- Print Only Invoice View - Template 2 V2 (Delivery Slip without Depot/District/Creator info) -->
+                <div class="print-only-invoice print-template-2-v2 print-lang-km">
+                    @include('admin::pages.order.invoice-template-02-v2', ['printLocale' => 'km'])
+                </div>
+                <div class="print-only-invoice print-template-2-v2 print-lang-en">
+                    @include('admin::pages.order.invoice-template-02-v2', ['printLocale' => 'en'])
                 </div>
             </div>
         </div>
@@ -2020,20 +2048,34 @@
                 display: block !important;
             }
 
+            #bookingDetailApp.printing-template2-v2.print-lang-km .print-template-2-v2.print-lang-km {
+                display: block !important;
+            }
+            #bookingDetailApp.printing-template2-v2.print-lang-en .print-template-2-v2.print-lang-en {
+                display: block !important;
+            }
+
             /* Strict isolation: never allow the inactive template or language to show */
             #bookingDetailApp.printing-template1 .print-template-2,
             #bookingDetailApp.printing-template1 .print-template-2-v1,
+            #bookingDetailApp.printing-template1 .print-template-2-v2,
             #bookingDetailApp.printing-template2 .print-template-1,
             #bookingDetailApp.printing-template2 .print-template-2-v1,
+            #bookingDetailApp.printing-template2 .print-template-2-v2,
             #bookingDetailApp.printing-template2-v1 .print-template-1,
             #bookingDetailApp.printing-template2-v1 .print-template-2,
+            #bookingDetailApp.printing-template2-v1 .print-template-2-v2,
+            #bookingDetailApp.printing-template2-v2 .print-template-1,
+            #bookingDetailApp.printing-template2-v2 .print-template-2,
+            #bookingDetailApp.printing-template2-v2 .print-template-2-v1,
             #bookingDetailApp.print-lang-km .print-lang-en,
             #bookingDetailApp.print-lang-en .print-lang-km {
                 display: none !important;
             }
 
             .print-template-2 .pos-slip-sheet,
-            .print-template-2-v1 .pos-slip-sheet {
+            .print-template-2-v1 .pos-slip-sheet,
+            .print-template-2-v2 .pos-slip-sheet {
                 padding: 0 !important;
                 margin: 0 !important;
                 width: 100% !important;
@@ -2109,6 +2151,7 @@
             return {
                 refreshing: false,
                 openPaymentModal: false,
+                openSlipDropdown: false,
                 activePrintTemplate: 'template1',
                 printLanguage: '{{ app()->getLocale() === 'km' ? 'km' : 'en' }}',
                 paymentSubmitting: false,
@@ -2316,13 +2359,13 @@
                         this.notifyPayment('success', @json(__('order.message.payment_status_success')));
                     }
                 },
-                printTemplate1(lang = null) {
+                triggerPrint(templateKey, activeClass, lang = null) {
                     if (lang) this.printLanguage = lang;
-                    this.activePrintTemplate = 'template1';
+                    this.activePrintTemplate = templateKey;
                     const appEl = document.getElementById('bookingDetailApp');
                     if (appEl) {
-                        appEl.classList.remove('printing-template2', 'printing-template2-v1');
-                        appEl.classList.add('printing-template1');
+                        appEl.classList.remove('printing-template1', 'printing-template2', 'printing-template2-v1', 'printing-template2-v2');
+                        appEl.classList.add(activeClass);
                         appEl.classList.remove('print-lang-km', 'print-lang-en');
                         appEl.classList.add('print-lang-' + this.printLanguage);
                     }
@@ -2331,38 +2374,18 @@
                             window.print();
                         }, 60);
                     });
+                },
+                printTemplate1(lang = null) {
+                    this.triggerPrint('template1', 'printing-template1', lang);
                 },
                 printTemplate2(lang = null) {
-                    if (lang) this.printLanguage = lang;
-                    this.activePrintTemplate = 'template2';
-                    const appEl = document.getElementById('bookingDetailApp');
-                    if (appEl) {
-                        appEl.classList.remove('printing-template1', 'printing-template2-v1');
-                        appEl.classList.add('printing-template2');
-                        appEl.classList.remove('print-lang-km', 'print-lang-en');
-                        appEl.classList.add('print-lang-' + this.printLanguage);
-                    }
-                    this.$nextTick(() => {
-                        setTimeout(() => {
-                            window.print();
-                        }, 60);
-                    });
+                    this.triggerPrint('template2', 'printing-template2', lang);
                 },
                 printTemplate2V1(lang = null) {
-                    if (lang) this.printLanguage = lang;
-                    this.activePrintTemplate = 'template2-v1';
-                    const appEl = document.getElementById('bookingDetailApp');
-                    if (appEl) {
-                        appEl.classList.remove('printing-template1', 'printing-template2');
-                        appEl.classList.add('printing-template2-v1');
-                        appEl.classList.remove('print-lang-km', 'print-lang-en');
-                        appEl.classList.add('print-lang-' + this.printLanguage);
-                    }
-                    this.$nextTick(() => {
-                        setTimeout(() => {
-                            window.print();
-                        }, 60);
-                    });
+                    this.triggerPrint('template2-v1', 'printing-template2-v1', lang);
+                },
+                printTemplate2V2(lang = null) {
+                    this.triggerPrint('template2-v2', 'printing-template2-v2', lang);
                 },
                 rejectOrder() {
                     const rejectTemplate = "{{ __('order.confirm.reject', ['invoice' => '__INVOICE__']) }}";

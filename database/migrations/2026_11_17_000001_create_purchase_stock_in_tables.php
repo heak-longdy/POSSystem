@@ -17,7 +17,7 @@ return new class extends Migration
                 $table->id();
                 $table->string('purchase_number', 50)->unique()->index()->comment('e.g. PO-202611-0001');
                 $table->unsignedBigInteger('supplier_id')->nullable()->index();
-                $table->unsignedBigInteger('shop_id')->index();
+                $table->unsignedBigInteger('shop_id')->nullable()->index();
                 $table->date('order_date')->index();
                 $table->date('expected_delivery_date')->nullable();
                 $table->string('order_status', 30)->default('ordered')->index()->comment('draft, ordered, partial_received, received, cancelled');
@@ -43,7 +43,7 @@ return new class extends Migration
                     $table->foreign('supplier_id')->references('id')->on('suppliers')->onDelete('set null');
                 }
                 if (Schema::hasTable('shops')) {
-                    $table->foreign('shop_id')->references('id')->on('shops')->onDelete('restrict');
+                    $table->foreign('shop_id')->references('id')->on('shops')->onDelete('set null');
                 }
                 if (Schema::hasTable('users')) {
                     $table->foreign('created_by')->references('id')->on('users')->onDelete('set null');

@@ -67,6 +67,7 @@ class Purchase extends Model
         'can_receive',
         'can_pay',
         'can_edit',
+        'can_delete',
     ];
 
     protected static function boot()
@@ -181,6 +182,19 @@ class Purchase extends Model
         return true;
     }
 
+    public function getCanDeleteAttribute(): bool
+    {
+        if ($this->trashed()) {
+            return false;
+        }
+
+        if ($this->payment_status !== 'unpaid' || (float) $this->paid_amount > 0.0001) {
+            return false;
+        }
+
+        return true;
+    }
+
     public function getSupplierTitleAttribute(): ?string
     {
         return $this->supplier?->name ?? '---';
@@ -242,6 +256,17 @@ class Purchase extends Model
     {
         $colorClass = $this->remaining_amount > 0 ? 'text-rose-600 font-semibold' : 'text-slate-500 font-semibold';
         return '<span class="' . $colorClass . '">' . $this->formatted_remaining_amount . '</span>';
+    }
+
+    public function getIdLinkAttribute(): string
+    {
+        $display = (string) $this->id;
+        if (\App\Support\AdminPermissions::allowsAction('stock-in', 'view')) {
+            $url = route('admin-stock-in-view', $this->id);
+            return '<a href="' . $url . '" class="po-number-link"><strong>' . e($display) . '</strong></a>';
+        }
+
+        return e($display);
     }
 
     public function getPurchaseNumberLinkAttribute(): string

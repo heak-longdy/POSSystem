@@ -454,7 +454,7 @@
             z-index: 100001 !important;
         }
 
-        /* Partial Received Modal Styles */
+        /* Add Payment Modal Styles */
         .modal-backdrop-custom {
             position: fixed;
             top: 0;
@@ -477,8 +477,8 @@
             overflow: hidden;
             animation: modalFadeInCustom 0.2s ease-out;
         }
-        .modal-dialog-custom.modal-dialog-lg {
-            max-width: 680px;
+        .modal-dialog-custom.modal-dialog-md {
+            max-width: 520px;
         }
         @keyframes modalFadeInCustom {
             from { opacity: 0; transform: scale(0.96); }
@@ -566,22 +566,10 @@
                     'active' => $status === 'ordered',
                 ],
                 [
-                    'label'  => __('stock_in.tab.partial_received'),
-                    'icon'   => 'bx bx-pie-chart-alt-2',
-                    'url'    => $stockInTabUrl('partial_received'),
-                    'active' => $status === 'partial_received',
-                ],
-                [
                     'label'  => __('stock_in.tab.received'),
                     'icon'   => 'bx bx-check-circle',
                     'url'    => $stockInTabUrl('received'),
                     'active' => $status === 'received',
-                ],
-                [
-                    'label'  => __('stock_in.tab.draft'),
-                    'icon'   => 'bx bx-file-blank',
-                    'url'    => $stockInTabUrl('draft'),
-                    'active' => $status === 'draft',
                 ],
                 [
                     'label'  => __('stock_in.tab.trash'),
@@ -597,11 +585,12 @@
             'status'           => $status,
             'tbHeader'         => [
                 ['field' => 'index', 'title' => __('global.table.no'), 'class' => '', 'colVal' => 5],
-                ['field' => 'supplier_title', 'title' => __('stock_in.table.supplier'), 'class' => 'text left', 'colVal' => 17],
+                ['field' => 'id_link', 'title' => __('stock_in.table.id'), 'class' => 'text center', 'colVal' => 6],
+                ['field' => 'supplier_title', 'title' => __('stock_in.table.supplier'), 'class' => 'text left', 'colVal' => 14],
                 ['field' => 'shop_title', 'title' => __('stock_in.table.shop'), 'class' => 'text left', 'colVal' => 11],
-                ['field' => 'created_date', 'title' => __('stock_in.table.date'), 'class' => 'text left', 'colVal' => 10],
-                ['field' => 'formatted_total_amount', 'title' => __('stock_in.table.total_amount'), 'class' => 'text right font-bold', 'colVal' => 10],
-                ['field' => 'formatted_paid_amount', 'title' => __('stock_in.table.paid_amount'), 'class' => 'text right font-semibold text-emerald-600', 'colVal' => 10],
+                ['field' => 'created_date', 'title' => __('stock_in.table.date'), 'class' => 'text left', 'colVal' => 9],
+                ['field' => 'formatted_total_amount', 'title' => __('stock_in.table.total_amount'), 'class' => 'text right font-bold', 'colVal' => 9],
+                ['field' => 'formatted_paid_amount', 'title' => __('stock_in.table.paid_amount'), 'class' => 'text right font-semibold text-emerald-600', 'colVal' => 9],
                 ['field' => 'formatted_remaining_amount_styled', 'title' => __('stock_in.table.remaining_amount'), 'class' => 'text right', 'colVal' => 10],
                 ['field' => 'order_status_badge', 'title' => __('stock_in.table.order_status'), 'class' => 'text center', 'colVal' => 11],
                 ['field' => 'payment_status_badge', 'title' => __('stock_in.table.payment_status'), 'class' => 'text center', 'colVal' => 11],
@@ -628,15 +617,6 @@
                                     'visible' => ['can_edit' => true],
                                 ],
                                 [
-                                    'url' => 'partial-receive',
-                                    'title' => __('stock_in.action.partial_received') ?? 'Partial Received',
-                                    'icon' => 'inventory_2',
-                                    'type' => 'click',
-                                    'handler' => 'openPartialReceiveModal',
-                                    'class' => 'text-primary',
-                                    'visible' => ['can_receive' => true],
-                                ],
-                                [
                                     'url' => 'full-receive',
                                     'title' => __('stock_in.action.fully_received') ?? 'Fully Received',
                                     'icon' => 'done_all',
@@ -644,6 +624,15 @@
                                     'handler' => 'markAsFullyReceived',
                                     'class' => 'text-success',
                                     'visible' => ['can_receive' => true],
+                                ],
+                                [
+                                    'url' => 'add-payment',
+                                    'title' => __('stock_in.button.add_payment') ?? 'Add Payment',
+                                    'icon' => 'payments',
+                                    'type' => 'click',
+                                    'handler' => 'openAddPaymentModal',
+                                    'class' => 'text-success',
+                                    'visible' => ['can_pay' => true],
                                 ],
                                 [
                                     'url' => 'paid',
@@ -655,16 +644,11 @@
                                     'visible' => ['can_pay' => true],
                                 ],
                                 [
-                                    'url' => 'print',
-                                    'title' => __('stock_in.button.print') ?? 'Print PO',
-                                    'icon' => 'print',
-                                    'type' => 'link',
-                                ],
-                                [
                                     'url' => 'delete',
                                     'title' => __('global.action.delete'),
                                     'icon' => 'delete',
                                     'class' => 'text-danger',
+                                    'visible' => ['can_delete' => true],
                                 ],
                             ],
                         ],
@@ -681,99 +665,60 @@
         ])
         @endcomponent
 
-        {{-- Partial Received Modal --}}
-        <div class="modal-backdrop-custom" x-show="showPartialReceiveModal" x-transition.opacity style="display: none;" x-cloak>
-            <div class="modal-dialog-custom modal-dialog-lg" @click.outside="if (!submittingPartialReceive) closePartialReceiveModal()">
-                <form @submit.prevent="submitPartialReceive()">
+        {{-- Add Payment Modal --}}
+        <div class="modal-backdrop-custom" x-show="showAddPaymentModal" @click.self="if (!submittingPayment) closeAddPaymentModal()" x-transition.opacity style="display: none;" x-cloak>
+            <div class="modal-dialog-custom modal-dialog-md" @click.stop>
+                <form @submit.prevent="submitAddPayment()">
                     <div class="modal-header-custom">
                         <div class="modal-title-wrap">
-                            <h4 x-text="`{{ __('stock_in.action.partial_received') ?? 'Partial Received' }} - ${selectedPurchase?.purchase_number || (selectedPurchase?.reference_no || '#' + selectedPurchase?.id)}`"></h4>
-                            <span class="modal-subtitle">{{ __('stock_in.receiving.subtitle') }}</span>
+                            <h4 x-text="`{{ __('stock_in.payment.modal_title') ?? 'Record Vendor Payment' }} - ${selectedPaymentPurchase?.purchase_number || (selectedPaymentPurchase?.reference_no || '#' + selectedPaymentPurchase?.id)}`"></h4>
+                            <span class="modal-subtitle">{{ __('stock_in.payment.subtitle') }}</span>
                         </div>
-                        <button type="button" class="btn-close-modal" @click="closePartialReceiveModal()" :disabled="submittingPartialReceive">&times;</button>
+                        <button type="button" class="btn-close-modal" @click="closeAddPaymentModal()" :disabled="submittingPayment">&times;</button>
                     </div>
 
                     <div class="modal-body-custom">
-                        <div class="modal-meta-bar" style="display: flex; gap: 16px; margin-bottom: 16px; flex-wrap: wrap;">
-                            <div style="flex: 1; min-width: 180px;">
-                                <label style="font-size: 12px; font-weight: 600; color: #475569; display: block; margin-bottom: 4px;">{{ __('stock_in.receiving.received_date') }} <span style="color:#ef4444;">*</span></label>
-                                <input type="text" id="partial_received_date" x-model="partialReceiveForm.received_date" class="form-control-custom datepicker-input" style="height: 38px; border-radius: 8px; border: 1px solid #cbd5e1; padding: 0 12px; width: 100%; font-size: 12.5px;" required>
-                            </div>
-                            <div style="flex: 1; min-width: 180px;">
-                                <label style="font-size: 12px; font-weight: 600; color: #475569; display: block; margin-bottom: 4px;">{{ __('stock_in.receiving.bill_of_lading') }}</label>
-                                <input type="text" x-model="partialReceiveForm.reference_no" placeholder="e.g. Delivery Slip #" class="form-control-custom" style="height: 38px; border-radius: 8px; border: 1px solid #cbd5e1; padding: 0 12px; width: 100%; font-size: 12.5px;">
-                            </div>
+                        <div class="payment-balance-banner" style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 12px 16px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center;">
+                            <span style="font-size: 13px; color: #166534; font-weight: 500;">{{ __('stock_in.payment.remaining_due') }}:</span>
+                            <strong style="font-size: 16px; color: #15803d;" x-text="'$' + Number(selectedPaymentPurchase?.remaining_amount || 0).toFixed(2)"></strong>
                         </div>
 
-                        <div class="modal-table-wrap" style="max-height: 320px; overflow-y: auto; border: 1px solid #e2e8f0; border-radius: 8px; margin-bottom: 16px;">
-                            <table class="modal-table" style="width: 100%; border-collapse: collapse; font-size: 12.5px;">
-                                <thead style="background: #f8fafc; position: sticky; top: 0; z-index: 1;">
-                                    <tr style="border-bottom: 1px solid #e2e8f0; height: 38px;">
-                                        <th style="padding: 8px 12px; text-align: left; font-weight: 600; color: #475569;">{{ __('stock_in.table.product') }}</th>
-                                        <th style="padding: 8px 12px; text-align: center; font-weight: 600; color: #475569; width: 90px;">{{ __('stock_in.receiving.qty_ordered') }}</th>
-                                        <th style="padding: 8px 12px; text-align: center; font-weight: 600; color: #475569; width: 90px;">{{ __('stock_in.receiving.qty_already') }}</th>
-                                        <th style="padding: 8px 12px; text-align: center; font-weight: 600; color: #dc2626; width: 90px;">{{ __('stock_in.receiving.qty_balance') }}</th>
-                                        <th style="padding: 8px 12px; text-align: center; font-weight: 600; color: #2563eb; width: 140px;">{{ __('stock_in.receiving.qty_to_receive') }} <span style="color:#ef4444;">*</span></th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <template x-if="partialReceiveLoading">
-                                        <tr>
-                                            <td colspan="5" style="text-align: center; padding: 24px; color: #64748b;">
-                                                <i class='bx bx-loader-alt bx-spin' style="font-size: 20px;"></i> Loading items...
-                                            </td>
-                                        </tr>
-                                    </template>
-                                    <template x-if="!partialReceiveLoading && partialReceiveRows.length === 0">
-                                        <tr>
-                                            <td colspan="5" style="text-align: center; padding: 24px; color: #64748b;">
-                                                All items for this order have already been received.
-                                            </td>
-                                        </tr>
-                                    </template>
-                                    <template x-for="(row, idx) in partialReceiveRows" :key="row.id">
-                                        <tr style="border-bottom: 1px solid #f1f5f9; height: 46px;">
-                                            <td style="padding: 8px 12px;">
-                                                <strong style="color: #1e293b;" x-text="row.name"></strong>
-                                                <div style="font-size: 11.5px; color: #94a3b8;" x-text="row.uom"></div>
-                                            </td>
-                                            <td style="padding: 8px 12px; text-align: center; color: #64748b;" x-text="row.qty"></td>
-                                            <td style="padding: 8px 12px; text-align: center; color: #10b981; font-weight: 600;" x-text="row.qty_received"></td>
-                                            <td style="padding: 8px 12px; text-align: center; font-weight: 700; color: #dc2626;" x-text="row.remaining"></td>
-                                            <td style="padding: 8px 12px; text-align: center;">
-                                                <input type="number" step="any" min="0" :max="row.remaining"
-                                                    x-model.number="row.qty_to_receive"
-                                                    style="width: 100px; height: 34px; text-align: center; border: 1px solid #cbd5e1; border-radius: 6px; font-weight: 600; font-size: 13px; color: #1e293b; outline: none;"
-                                                    @focus="$event.target.select()">
-                                            </td>
-                                        </tr>
-                                    </template>
-                                </tbody>
-                            </table>
-                        </div>
-
-                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
-                            <button type="button" @click="fillAllPartialRemaining()" style="background: #f1f5f9; border: 1px solid #cbd5e1; color: #334155; padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer;">
-                                <i class='bx bx-check-double'></i> {{ __('stock_in.button.receive_all') ?? 'Receive All' }}
-                            </button>
-                            <button type="button" @click="clearAllPartialReceive()" style="background: #ffffff; border: 1px solid #cbd5e1; color: #64748b; padding: 6px 12px; border-radius: 6px; font-size: 12px; cursor: pointer;">
-                                Clear All
-                            </button>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px;">
+                            <div>
+                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                                    <label style="font-size: 12px; font-weight: 600; color: #475569;">{{ __('stock_in.payment.amount_to_pay') }} <span style="color:#ef4444;">*</span></label>
+                                    <button type="button" @click="paymentForm.amount = Number(selectedPaymentPurchase?.remaining_amount || 0).toFixed(2)" style="font-size: 11px; color: #2563eb; background: none; border: none; cursor: pointer; padding: 0; text-decoration: underline;">
+                                        Pay Full
+                                    </button>
+                                </div>
+                                <input type="number" step="0.01" min="0.01" :max="selectedPaymentPurchase?.remaining_amount" x-model="paymentForm.amount" class="form-control-custom" style="height: 38px; border-radius: 8px; border: 1px solid #cbd5e1; padding: 0 12px; width: 100%; font-size: 12.5px;" required>
+                            </div>
+                            <div>
+                                <label style="font-size: 12px; font-weight: 600; color: #475569; display: block; margin-bottom: 4px;">{{ __('stock_in.payment.date') }} <span style="color:#ef4444;">*</span></label>
+                                <input type="text" id="modal_index_payment_date" x-model="paymentForm.payment_date" class="form-control-custom datepicker-input" style="height: 38px; border-radius: 8px; border: 1px solid #cbd5e1; padding: 0 12px; width: 100%; font-size: 12.5px;" required>
+                            </div>
                         </div>
 
                         <div>
-                            <label style="font-size: 12px; font-weight: 600; color: #475569; display: block; margin-bottom: 4px;">{{ __('stock_in.receiving.notes') }}</label>
-                            <input type="text" x-model="partialReceiveForm.remark" placeholder="Partial delivery notes or batch remarks..." class="form-control-custom" style="height: 38px; border-radius: 8px; border: 1px solid #cbd5e1; padding: 0 12px; width: 100%; font-size: 12.5px;">
+                            <label style="font-size: 12px; font-weight: 600; color: #475569; display: block; margin-bottom: 4px;">{{ __('stock_in.payment.method') }} <span style="color:#ef4444;">*</span></label>
+                            <select x-model="paymentForm.payment_method" style="height: 38px; border-radius: 8px; border: 1px solid #cbd5e1; padding: 0 12px; width: 100%; font-size: 12.5px; background-color: #fff;" required>
+                                <option value="cash">{{ __('stock_in.payment_method.cash') }}</option>
+                                <option value="aba">ABA Pay</option>
+                                <option value="bank_transfer">{{ __('stock_in.payment_method.bank_transfer') }}</option>
+                                <option value="cheque">{{ __('stock_in.payment_method.cheque') }}</option>
+                                <option value="other">{{ __('stock_in.payment_method.other') }}</option>
+                            </select>
                         </div>
                     </div>
 
                     <div class="modal-footer-custom">
-                        <button type="button" class="btn-cancel-custom" @click="closePartialReceiveModal()" :disabled="submittingPartialReceive" style="padding: 8px 16px; border: 1px solid #cbd5e1; background: #ffffff; border-radius: 7px; font-size: 12.5px; font-weight: 600; color: #475569; cursor: pointer;">
+                        <button type="button" class="btn-cancel-custom" @click="closeAddPaymentModal()" :disabled="submittingPayment" style="padding: 8px 16px; border: 1px solid #cbd5e1; background: #ffffff; border-radius: 7px; font-size: 12.5px; font-weight: 600; color: #475569; cursor: pointer;">
                             {{ __('global.button.cancel') }}
                         </button>
-                        <button type="submit" class="btn-submit-custom" :disabled="submittingPartialReceive || partialReceiveRows.length === 0" style="padding: 8px 18px; border: none; background: #2563eb; color: #ffffff; border-radius: 7px; font-size: 12.5px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
+                        <button type="submit" class="btn-submit-custom" :disabled="submittingPayment" style="padding: 8px 18px; border: none; background: #10b981; color: #ffffff; border-radius: 7px; font-size: 12.5px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
                             <i class='bx bx-check'></i>
-                            <span x-text="submittingPartialReceive ? 'Receiving...' : @json(__('stock_in.receiving.confirm_receive'))"></span>
+                            <span x-show="!submittingPayment">{{ __('stock_in.payment.confirm_payment') }}</span>
+                            <span x-show="submittingPayment" style="display: none;">Processing...</span>
                         </button>
                     </div>
                 </form>
@@ -801,15 +746,13 @@
                 shopId: @json(request('shop_id') ?? ($shop?->id ?? '')),
                 supplierId: @json(request('supplier_id') ?? ($supplier?->id ?? '')),
                 exportLoading: false,
-                selectedPurchase: null,
-                showPartialReceiveModal: false,
-                partialReceiveLoading: false,
-                submittingPartialReceive: false,
-                partialReceiveRows: [],
-                partialReceiveForm: {
-                    received_date: moment().format('YYYY-MM-DD'),
-                    reference_no: '',
-                    remark: ''
+                selectedPaymentPurchase: null,
+                showAddPaymentModal: false,
+                submittingPayment: false,
+                paymentForm: {
+                    amount: '',
+                    payment_date: moment().format('YYYY-MM-DD'),
+                    payment_method: 'cash'
                 },
 
                 init() {
@@ -1038,7 +981,10 @@
                 markAsPaid(item) {
                     const poDisplay = item.purchase_number || (item.reference_no || `#${item.id}`);
                     const remainingText = item.formatted_remaining_amount || ('$' + Number(item.remaining_amount || 0).toFixed(2));
-                    const message = `Are you sure you want to mark Purchase Order "<b>${poDisplay}</b>" as Paid?<br><small style="color:#10b981;font-weight:600;display:block;margin-top:6px;">Remaining balance to pay: ${remainingText}</small>`;
+                    const receiveNote = item.order_status !== 'received'
+                        ? `<small style="color:#2563eb;font-weight:600;display:block;margin-top:4px;">All remaining ordered items will also be marked as Received and added to warehouse stock.</small>`
+                        : '';
+                    const message = `Are you sure you want to mark Purchase Order "<b>${poDisplay}</b>" as Paid?<br><small style="color:#10b981;font-weight:600;display:block;margin-top:6px;">Remaining balance to pay: ${remainingText}</small>${receiveNote}`;
                     this.$store.confirmDialog.open({
                         data: {
                             message: message,
@@ -1065,137 +1011,102 @@
                     });
                 },
 
-                openPartialReceiveModal(item) {
-                    this.selectedPurchase = item;
-                    this.partialReceiveForm.received_date = moment().format('YYYY-MM-DD');
-                    this.partialReceiveForm.reference_no = '';
-                    this.partialReceiveForm.remark = '';
-                    this.partialReceiveRows = [];
-                    this.showPartialReceiveModal = true;
-                    this.partialReceiveLoading = true;
+                openAddPaymentModal(item) {
+                    this.selectedPaymentPurchase = item;
+                    const remainingVal = Number(item.remaining_amount !== undefined ? item.remaining_amount : 0);
+                    this.paymentForm = {
+                        amount: remainingVal > 0 ? remainingVal.toFixed(2) : '',
+                        payment_date: moment().format('YYYY-MM-DD'),
+                        payment_method: 'cash'
+                    };
 
-                    if (item.items && Array.isArray(item.items) && item.items.length > 0) {
-                        this.populatePartialReceiveRows(item.items);
-                        this.partialReceiveLoading = false;
-                    } else {
-                        fetch(`{{ url('admin/stock-in/items') }}/${item.id}`)
-                            .then(res => res.json())
-                            .then(res => {
-                                if (res.status === 200 && res.items) {
-                                    this.populatePartialReceiveRows(res.items);
-                                }
-                            })
-                            .catch(err => {
-                                console.error(err);
-                            })
-                            .finally(() => {
-                                this.partialReceiveLoading = false;
-                            });
-                    }
+                    this.showAddPaymentModal = true;
 
                     this.$nextTick(() => {
-                        const $input = $(this.$root).find('#partial_received_date');
+                        const $input = $(this.$root).find('#modal_index_payment_date');
                         if ($input.length && typeof $.fn.datepicker === 'function') {
+                            if ($input.hasClass('hasDatepicker')) {
+                                $input.datepicker('destroy');
+                            }
                             $input.datepicker({
                                 dateFormat: 'yy-mm-dd',
                                 changeMonth: true,
                                 changeYear: true,
                                 gotoCurrent: true,
                                 yearRange: '-50:+10',
-                                beforeShow: function() {
-                                    setTimeout(() => { $('#ui-datepicker-div').addClass('stock-in-datepicker-popup'); }, 0);
+                                beforeShow: function(input, instance) {
+                                    if (instance && instance.dpDiv) {
+                                        instance.dpDiv.addClass('stock-in-datepicker-popup');
+                                    } else {
+                                        $('#ui-datepicker-div').addClass('stock-in-datepicker-popup');
+                                    }
                                 },
-                                onClose: function() {
-                                    $('#ui-datepicker-div').removeClass('stock-in-datepicker-popup');
+                                onClose: function(dateText, instance) {
+                                    if (instance && instance.dpDiv) {
+                                        instance.dpDiv.removeClass('stock-in-datepicker-popup');
+                                    } else {
+                                        $('#ui-datepicker-div').removeClass('stock-in-datepicker-popup');
+                                    }
+                                },
+                                onSelect: (dateText) => {
+                                    this.paymentForm.payment_date = dateText;
                                 }
+                            }).on('change', (e) => {
+                                this.paymentForm.payment_date = e.target.value;
                             });
                         }
                     });
                 },
 
-                populatePartialReceiveRows(items) {
-                    this.partialReceiveRows = items
-                        .filter(it => {
-                            const rem = Number(it.remaining !== undefined ? it.remaining : (it.remaining_qty !== undefined ? it.remaining_qty : (Number(it.qty) - Number(it.qty_received))));
-                            return rem > 0.0001;
-                        })
-                        .map(it => {
-                            const rem = Number(it.remaining !== undefined ? it.remaining : (it.remaining_qty !== undefined ? it.remaining_qty : (Number(it.qty) - Number(it.qty_received))));
-                            return {
-                                id: it.id,
-                                name: it.product_name || (it.product ? it.product.name : '---'),
-                                uom: it.uom_title || (it.product && it.product.uom ? it.product.uom.name : ''),
-                                qty: Number(it.qty || 0),
-                                qty_received: Number(it.qty_received || 0),
-                                remaining: rem,
-                                qty_to_receive: rem,
-                            };
-                        });
+                closeAddPaymentModal() {
+                    const $input = $(this.$root).find('#modal_index_payment_date');
+                    if ($input.length && typeof $.fn.datepicker === 'function') {
+                        $input.datepicker('hide');
+                    }
+                    this.showAddPaymentModal = false;
+                    this.selectedPaymentPurchase = null;
                 },
 
-                fillAllPartialRemaining() {
-                    this.partialReceiveRows.forEach(r => {
-                        r.qty_to_receive = r.remaining;
-                    });
-                },
+                async submitAddPayment() {
+                    if (!this.selectedPaymentPurchase) return;
 
-                clearAllPartialReceive() {
-                    this.partialReceiveRows.forEach(r => {
-                        r.qty_to_receive = 0;
-                    });
-                },
-
-                closePartialReceiveModal() {
-                    this.showPartialReceiveModal = false;
-                    this.selectedPurchase = null;
-                    this.partialReceiveRows = [];
-                },
-
-                async submitPartialReceive() {
-                    if (!this.selectedPurchase) return;
-                    const itemsToSubmit = this.partialReceiveRows
-                        .filter(r => Number(r.qty_to_receive) > 0)
-                        .map(r => ({
-                            purchase_item_id: r.id,
-                            qty_to_receive: Number(r.qty_to_receive)
-                        }));
-
-                    if (itemsToSubmit.length === 0) {
-                        alert('Please enter at least one quantity greater than 0 to receive.');
+                    if (!this.paymentForm.amount || Number(this.paymentForm.amount) <= 0) {
+                        alert('Please enter a valid payment amount.');
                         return;
                     }
 
-                    this.submittingPartialReceive = true;
+                    this.submittingPayment = true;
 
                     try {
-                        const response = await fetch(`{{ url('admin/stock-in/receive') }}/${this.selectedPurchase.id}`, {
+                        const formData = new FormData();
+                        formData.append('_token', '{{ csrf_token() }}');
+                        formData.append('amount', this.paymentForm.amount);
+                        formData.append('payment_date', this.paymentForm.payment_date);
+                        formData.append('payment_method', this.paymentForm.payment_method);
+
+                        const response = await fetch(`{{ url('admin/stock-in/payment') }}/${this.selectedPaymentPurchase.id}`, {
                             method: 'POST',
                             headers: {
-                                'Content-Type': 'application/json',
-                                'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                                'X-Requested-With': 'XMLHttpRequest',
                                 'Accept': 'application/json'
                             },
-                            body: JSON.stringify({
-                                received_date: this.partialReceiveForm.received_date,
-                                reference_no: this.partialReceiveForm.reference_no,
-                                remark: this.partialReceiveForm.remark,
-                                items: itemsToSubmit
-                            })
+                            body: formData
                         });
 
                         const data = await response.json();
 
-                        if (response.ok && (data.status === 200 || data.message === 'success')) {
-                            this.closePartialReceiveModal();
+                        if (response.ok && (data.status === 200 || data.message === 'success' || !data.error)) {
+                            this.closeAddPaymentModal();
                             reloadData(`{{ url()->full() }}`);
                         } else {
-                            alert(data.error || data.message || 'Failed to record goods receipt.');
+                            const errMsg = data.error || data.message || (data.errors ? Object.values(data.errors).flat().join('\n') : 'Failed to record payment.');
+                            alert(errMsg);
                         }
                     } catch (e) {
                         console.error(e);
-                        alert('An unexpected error occurred.');
+                        alert('An unexpected error occurred while recording payment.');
                     } finally {
-                        this.submittingPartialReceive = false;
+                        this.submittingPayment = false;
                     }
                 },
 

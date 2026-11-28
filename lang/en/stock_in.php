@@ -21,6 +21,7 @@ return [
 
     'table' => [
         'no'               => 'Nº',
+        'id'               => 'ID',
         'po_number'        => 'PO Number',
         'reference_no'     => 'Ref / Invoice #',
         'product'          => 'Product',
@@ -190,8 +191,8 @@ return [
         'product_required'  => 'Product is required',
         'product_invalid'   => 'Selected product is invalid',
         'qty_required'      => 'Quantity is required',
-        'qty_integer'       => 'Quantity must be a valid number',
-        'qty_min'           => 'Quantity must be at least 0.01',
+        'qty_integer'       => 'Quantity must be a whole number',
+        'qty_min'           => 'Quantity must be at least 1',
         'remark_max'        => 'Remark must not exceed 2000 characters.',
         'items_required'    => 'At least one product item is required',
         'items_min'         => 'At least one product item is required',
@@ -210,6 +211,7 @@ return [
         'update_success'         => 'Purchase order updated successfully.',
         'update_failed'          => 'Failed to update purchase order!',
         'cannot_edit_locked'     => 'This purchase order cannot be modified because goods have been received or payments recorded.',
+        'cannot_delete_paid'     => 'Cannot delete a Stock In that is partially paid or fully paid.',
         'receive_success'        => 'Goods receipt recorded and stock updated successfully.',
         'full_receive_success'   => 'Purchase order marked as fully received and inventory updated successfully.',
         'payment_success'        => 'Payment recorded successfully.',

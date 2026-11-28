@@ -556,7 +556,8 @@ class PermissionSeeder extends Seeder
     {
         $labels = ['view' => 'View', 'create' => 'Create', 'update' => 'Edit',
             'delete' => 'Delete', 'restore' => 'Restore', 'force-delete' => 'Destroy', 'excel' => 'Excel',
-            'product' => 'Product', 'download' => 'Download', 'detail' => 'View Detail'];
+            'product' => 'Product', 'download' => 'Download', 'detail' => 'View Detail',
+            'full-receive' => 'Fully Received', 'add-payment' => 'Add Payment', 'paid' => 'Payment Status (Paid)'];
         foreach (config('admin_permissions.modules') as $prefix => $name) {
             $parentName = $name === 'Backup & Restore' ? 'Setting' : null;
             $moduleData = ['name' => $name, 'sort_no' => $this->increaseIndex()];
@@ -570,7 +571,7 @@ class PermissionSeeder extends Seeder
             $actions = array_merge(['view', 'create', 'update', 'delete'], config('admin_permissions.extra_actions.' . $prefix, []));
             foreach ($actions as $action) {
                 $this->permission(['name' => $prefix . '-' . $action, 'guard_name' => 'web',
-                    'display_name' => $labels[$action], 'module_id' => $module->id]);
+                    'display_name' => $labels[$action] ?? ucwords(str_replace('-', ' ', $action)), 'module_id' => $module->id]);
             }
         }
         $module = $this->module(['name' => 'Staff Expense Report', 'parent_name' => 'Report Management', 'sort_no' => $this->increaseIndex()]);

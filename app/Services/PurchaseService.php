@@ -78,7 +78,8 @@ class PurchaseService
 
         if ($req->filled('search')) {
             $search = trim($req->search);
-            $query->where(function ($q) use ($search) {
+            $numericId = ltrim($search, '#');
+            $query->where(function ($q) use ($search, $numericId) {
                 $q->where('purchase_number', 'like', "%{$search}%")
                     ->orWhere('reference_no', 'like', "%{$search}%")
                     ->orWhere('remark', 'like', "%{$search}%")
@@ -91,6 +92,9 @@ class PurchaseService
                     ->orWhereHas('items.product', function ($pq) use ($search) {
                         $pq->where('name', 'like', "%{$search}%");
                     });
+                if ($numericId !== '' && ctype_digit($numericId)) {
+                    $q->orWhere('id', (int) $numericId);
+                }
             });
         }
 
@@ -576,7 +580,25 @@ class PurchaseService
             $payment->created_by     = Auth::id() ?? 1;
             $payment->save();
 
-            $purchase->recalculateTotals();
+            $purchase->loadMissing('items');
+            $hasUnreceivedItems = $purchase->items->contains(
+                fn ($item) => ((float) $item->qty - (float) $item->qty_received) > 0.0001
+            );
+
+            if ($purchase->order_status !== 'cancelled' && $purchase->order_status !== 'received' && $hasUnreceivedItems) {
+                if ($purchase->order_status === 'draft') {
+                    $purchase->order_status = 'ordered';
+                    $purchase->save();
+                }
+
+                $this->receiveAllRemaining($purchase, [
+                    'received_date' => $paymentDate,
+                    'reference_no'  => $data['reference_no'] ?? null,
+                    'remark'        => $data['note'] ?? 'Auto-received when marked as Paid',
+                ]);
+            } else {
+                $purchase->recalculateTotals();
+            }
 
             return $payment;
         });
@@ -604,12 +626,18 @@ class PurchaseService
      */
     public function deletePurchase(Purchase $purchase): bool
     {
+        if (!$purchase->can_delete) {
+            throw ValidationException::withMessages([
+                'order' => __('stock_in.message.cannot_delete_paid') ?? 'Cannot delete a Stock In that is partially paid or fully paid.',
+            ]);
+        }
+
         return DB::transaction(function () use ($purchase) {
             // If goods have been received, reverse stock on hand
             $receipts = $purchase->receipts()->with('items')->get();
             foreach ($receipts as $receipt) {
                 foreach ($receipt->items as $receiptItem) {
-                    if ((float) $receiptItem->qty_received > 0) {
+                    if ((float) $receiptItem->qty_received > 0 && $purchase->shop_id) {
                         $poLabel = $purchase->purchase_number ?: '#' . $purchase->id;
                         $this->stockTransaction->decreaseStock(
                             $purchase->shop_id,
@@ -652,7 +680,7 @@ class PurchaseService
             $receipts = $purchase->receipts()->with('items')->get();
             foreach ($receipts as $receipt) {
                 foreach ($receipt->items as $receiptItem) {
-                    if ((float) $receiptItem->qty_received > 0) {
+                    if ((float) $receiptItem->qty_received > 0 && $purchase->shop_id) {
                         $poLabel = $purchase->purchase_number ?: '#' . $purchase->id;
                         $this->stockTransaction->increaseStock(
                             $purchase->shop_id,
@@ -675,6 +703,12 @@ class PurchaseService
      */
     public function forceDeletePurchase(Purchase $purchase): bool
     {
+        if ($purchase->payment_status !== 'unpaid' || (float) $purchase->paid_amount > 0.0001) {
+            throw ValidationException::withMessages([
+                'order' => __('stock_in.message.cannot_delete_paid') ?? 'Cannot delete a Stock In that is partially paid or fully paid.',
+            ]);
+        }
+
         return DB::transaction(function () use ($purchase) {
             $stockIns = StockIn::withTrashed()->where('purchase_id', $purchase->id)->get();
             foreach ($stockIns as $si) {

@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\Traits\BuildsOrderListingQuery;
 use App\Http\Requests\Admin\OrderBulkPrintRequest;
 use App\Models\Order;
 use App\Models\Shop;
+use App\Models\User;
 use App\Services\OrderBulkPrintService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -58,10 +59,18 @@ class OrderBulkPrintController extends Controller
         }
 
         $shops = Shop::where('status', 1)->orderBy('name')->get();
+        $authUser = auth()->user();
+        $creators = User::query()
+            ->when($authUser && $authUser->hasOwnDataAccessOnly(), function ($query) use ($authUser) {
+                $query->where('id', $authUser->id);
+            })
+            ->orderBy('name')
+            ->get(['id', 'name']);
 
         return view('admin::pages.order-bulk-print.index', [
             'orders' => $orders,
             'shops' => $shops,
+            'creators' => $creators,
             'selectedShop' => $req->shop_id ? Shop::find($req->shop_id) : null,
             'status' => $status,
             'paymentStatus' => $paymentStatus,

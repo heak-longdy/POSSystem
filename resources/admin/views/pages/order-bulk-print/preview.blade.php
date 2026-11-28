@@ -5,7 +5,8 @@
     $isInvoice = ($documentType ?? 'invoice') === 'invoice';
     $isDeliverySlip = ($documentType ?? '') === 'delivery_slip';
     $isDeliverySlipV1 = ($documentType ?? '') === 'delivery_slip_v1';
-    $hasSidebar = $isInvoice || $isDeliverySlip || $isDeliverySlipV1;
+    $isDeliverySlipV2 = ($documentType ?? '') === 'delivery_slip_v2';
+    $hasSidebar = $isInvoice || $isDeliverySlip || $isDeliverySlipV1 || $isDeliverySlipV2;
 
     if ($isConsolidated) {
         $docTitle = __('order_bulk_print.preview.title_consolidated');
@@ -13,14 +14,16 @@
         $docTitle = __('order_bulk_print.preview.title_invoice');
     } elseif ($isDeliverySlipV1) {
         $docTitle = __('order_bulk_print.preview.title_delivery_slip_v1');
+    } elseif ($isDeliverySlipV2) {
+        $docTitle = __('order_bulk_print.preview.title_delivery_slip_v2');
     } else {
         $docTitle = __('order_bulk_print.preview.title_delivery_slip');
     }
     $headerTitle = $docTitle . ' (' . ($totalCount ?? 0) . ')';
-    $sidebarTitle = ($isDeliverySlip || $isDeliverySlipV1)
+    $sidebarTitle = ($isDeliverySlip || $isDeliverySlipV1 || $isDeliverySlipV2)
         ? __('order_bulk_print.preview.delivery_slip_list')
         : __('order_bulk_print.preview.invoice_list');
-    $selectToPrintMsg = ($isDeliverySlip || $isDeliverySlipV1)
+    $selectToPrintMsg = ($isDeliverySlip || $isDeliverySlipV1 || $isDeliverySlipV2)
         ? __('order_bulk_print.preview.select_to_print_slip')
         : __('order_bulk_print.preview.select_to_print');
 @endphp
@@ -1106,6 +1109,16 @@
                             <div class="paper-sheet-box">
                                 @if ($isInvoice)
                                     @include('admin::pages.order.invoice-template', [
+                                        'order' => $order,
+                                        'printLocale' => $item['printLocale'],
+                                        'invoicePreviousBalance' => $item['invoicePreviousBalance'],
+                                        'customerName' => $item['customerName'],
+                                        'customerPhone' => $item['customerPhone'],
+                                        'customerAddress' => $item['customerAddress'],
+                                        'printAreaId' => $item['printAreaId'],
+                                    ])
+                                @elseif ($isDeliverySlipV2)
+                                    @include('admin::pages.order.invoice-template-02-v2', [
                                         'order' => $order,
                                         'printLocale' => $item['printLocale'],
                                         'invoicePreviousBalance' => $item['invoicePreviousBalance'],

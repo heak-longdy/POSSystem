@@ -31,7 +31,7 @@
                         <span>{{ __('stock_in.table.supplier') }} & {{ __('stock_in.table.shop') }}</span>
                     </div>
 
-                    <div class="row-2">
+                    <div class="row-3">
                         {{-- Supplier (Select2 Standard) --}}
                         <div class="form-row">
                             <label>{{ __('stock_in.form.supplier') }}<span class="req">*</span></label>
@@ -106,12 +106,12 @@
                             <i class='bx bx-calendar-event'></i>
                         </div>
 
-                        <div class="form-row iconInput">
+                        <!-- <div class="form-row iconInput">
                             <label>{{ __('stock_in.form.reference_no') }}</label>
                             <input type="text" name="reference_no" value="{{ old('reference_no', $purchase?->reference_no ?? '') }}"
                                 placeholder="{{ __('stock_in.form.reference_placeholder') }}" {!! $readonly ? 'readonly' : '' !!}>
                             <i class='bx bx-receipt'></i>
-                        </div>
+                        </div> -->
                     </div>
 
                     {{-- Fulfillment Mode Selector (Creation Only) --}}
@@ -192,7 +192,6 @@
                                     <th class="th-cost">{{ __('stock_in.form.unit_cost') }}</th>
                                     <th class="th-qty">{{ __('stock_in.table.qty') }} <span class="req">*</span></th>
                                     <th class="th-subtotal">{{ __('stock_in.table.subtotal') }}</th>
-                                    <th class="th-remark">{{ __('stock_in.table.remark') }}</th>
                                     @if (!$readonly)
                                         <th class="th-action">{{ __('stock_in.form.action') }}</th>
                                     @endif
@@ -310,18 +309,20 @@
                                         <td class="td-qty">
                                             <div class="qty-control-wrapper">
                                                 @if (!$readonly)
-                                                    <button type="button" class="btn-qty-step" @click="row.qty = Math.max(1, (parseFloat(row.qty) || 1) - 1)" title="Decrease">
+                                                    <button type="button" class="btn-qty-step" @click="row.qty = Math.max(1, (parseInt(row.qty, 10) || 1) - 1)" title="Decrease">
                                                         <i class='bx bx-minus'></i>
                                                     </button>
                                                 @endif
-                                                <input type="number" step="any" min="0.01"
+                                                <input type="number" step="1" min="1" inputmode="numeric"
                                                     :name="`items[${index}][qty]`"
                                                     x-model.number="row.qty"
+                                                    @keydown="if (['.', ',', 'e', 'E', '+', '-'].includes($event.key)) $event.preventDefault();"
+                                                    @input="sanitizeIntegerQty(row, $event)"
                                                     class="input-qty"
                                                     placeholder="1"
                                                     {!! $readonly ? 'readonly' : '' !!}>
                                                 @if (!$readonly)
-                                                    <button type="button" class="btn-qty-step" @click="row.qty = (parseFloat(row.qty) || 0) + 1" title="Increase">
+                                                    <button type="button" class="btn-qty-step" @click="row.qty = (parseInt(row.qty, 10) || 0) + 1" title="Increase">
                                                         <i class='bx bx-plus'></i>
                                                     </button>
                                                 @endif
@@ -334,19 +335,6 @@
                                         {{-- Line Subtotal --}}
                                         <td class="td-subtotal">
                                             <strong class="line-subtotal-val" x-text="formatCurrency((row.qty || 0) * (row.unit_cost || 0))"></strong>
-                                        </td>
-
-                                        {{-- Remark --}}
-                                        <td class="td-remark">
-                                            <div class="remark-input-wrapper">
-                                                <i class='bx bx-note'></i>
-                                                <input type="text"
-                                                    :name="`items[${index}][remark]`"
-                                                    x-model="row.remark"
-                                                    class="input-remark"
-                                                    placeholder="{{ __('stock_in.form.item_remark_placeholder') }}"
-                                                    {!! $readonly ? 'readonly' : '' !!}>
-                                            </div>
                                         </td>
 
                                         {{-- Action --}}
@@ -414,7 +402,7 @@
                                         </div>
                                     </div>
 
-                                    <div class="row-2">
+                                    <!-- <div class="row-2">
                                         <div class="form-row">
                                             <label>{{ __('stock_in.form.payment_reference') }}</label>
                                             <input type="text" name="payment_reference_no" placeholder="e.g. Bank slip # / Cheque #">
@@ -423,7 +411,7 @@
                                             <label>{{ __('stock_in.form.payment_receipt') }}</label>
                                             <input type="file" name="payment_receipt" accept="image/*,application/pdf">
                                         </div>
-                                    </div>
+                                    </div> -->
                                 </div>
                             </div>
                         @endif
@@ -434,21 +422,6 @@
                         <div class="financial-row">
                             <span>{{ __('stock_in.form.subtotal') }}</span>
                             <strong x-text="formatCurrency(calculateSubtotal())"></strong>
-                        </div>
-
-                        <div class="financial-row">
-                            <label>{{ __('stock_in.form.discount') }}</label>
-                            <input type="number" step="0.01" min="0" name="discount_amount" x-model.number="discountAmount" class="calc-input" placeholder="0.00" {!! $readonly ? 'readonly' : '' !!}>
-                        </div>
-
-                        <div class="financial-row">
-                            <label>{{ __('stock_in.form.tax') }}</label>
-                            <input type="number" step="0.01" min="0" name="tax_amount" x-model.number="taxAmount" class="calc-input" placeholder="0.00" {!! $readonly ? 'readonly' : '' !!}>
-                        </div>
-
-                        <div class="financial-row">
-                            <label>{{ __('stock_in.form.shipping') }}</label>
-                            <input type="number" step="0.01" min="0" name="shipping_cost" x-model.number="shippingCost" class="calc-input" placeholder="0.00" {!! $readonly ? 'readonly' : '' !!}>
                         </div>
 
                         <div class="financial-row total-row">
@@ -734,7 +707,8 @@
         }
 
         .th-product, .td-product {
-            width: 30% !important;
+            width: auto !important;
+            min-width: 240px;
             position: relative;
         }
 
@@ -766,14 +740,10 @@
             text-align: right !important;
         }
 
-        .th-remark, .td-remark {
-            width: auto !important;
-        }
-
         .th-action, .td-action {
-            width: 50px !important;
-            min-width: 50px !important;
-            max-width: 50px !important;
+            width: 65px !important;
+            min-width: 65px !important;
+            max-width: 65px !important;
             text-align: center !important;
         }
 
@@ -1949,12 +1919,25 @@
                     row.searchQuery = '';
                 },
 
+                sanitizeIntegerQty(row, event) {
+                    const raw = String(event.target.value ?? '');
+                    const digits = raw.replace(/[^0-9]/g, '');
+                    if (digits === '') {
+                        row.qty = '';
+                        event.target.value = '';
+                        return;
+                    }
+                    const parsed = parseInt(digits, 10);
+                    row.qty = Number.isNaN(parsed) ? '' : parsed;
+                    event.target.value = row.qty;
+                },
+
                 totalQty() {
-                    return this.items.reduce((sum, item) => sum + (parseFloat(item.qty) || 0), 0);
+                    return this.items.reduce((sum, item) => sum + (parseInt(item.qty, 10) || 0), 0);
                 },
 
                 calculateSubtotal() {
-                    return this.items.reduce((sum, item) => sum + ((parseFloat(item.qty) || 0) * (parseFloat(item.unit_cost) || 0)), 0);
+                    return this.items.reduce((sum, item) => sum + ((parseInt(item.qty, 10) || 0) * (parseFloat(item.unit_cost) || 0)), 0);
                 },
 
                 calculateGrandTotal() {
@@ -2003,8 +1986,13 @@
                             newErrors[`items.${i}.product_id`] = [@json(__('stock_in.validation.product_required'))];
                             isValid = false;
                         }
-                        if (!item.qty || parseFloat(item.qty) < 0.01) {
-                            newErrors[`items.${i}.qty`] = [@json(__('stock_in.validation.qty_min'))];
+                        const qtyVal = Number(item.qty);
+                        if (!item.qty || !Number.isInteger(qtyVal) || qtyVal < 1) {
+                            newErrors[`items.${i}.qty`] = [
+                                item.qty && !Number.isInteger(qtyVal)
+                                    ? @json(__('stock_in.validation.qty_integer'))
+                                    : @json(__('stock_in.validation.qty_min'))
+                            ];
                             isValid = false;
                         }
                     }

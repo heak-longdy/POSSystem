@@ -16,7 +16,7 @@ class OrderBulkPrintService
      * Prepare orders data and context for bulk preview.
      *
      * @param array<int> $orderIds
-     * @param string $documentType ('invoice' | 'delivery_slip')
+     * @param string $documentType ('invoice' | 'delivery_slip' | 'delivery_slip_v1' | 'delivery_slip_v2' | 'consolidated')
      * @param string $locale ('en' | 'km')
      * @return array
      */
@@ -83,7 +83,7 @@ class OrderBulkPrintService
         }
 
         // Calculate previous balances for invoice and delivery slip
-        $previousBalances = in_array($documentType, ['invoice', 'delivery_slip', 'delivery_slip_v1'])
+        $previousBalances = in_array($documentType, ['invoice', 'delivery_slip', 'delivery_slip_v1', 'delivery_slip_v2'])
             ? $this->invoiceService->previousBalanceForMany($orders)
             : [];
 

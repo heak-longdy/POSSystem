@@ -327,6 +327,9 @@ return [
         'stock-in-create' => 'Create',
         'stock-in-update' => 'Update',
         'stock-in-delete' => 'Delete',
+        'stock-in-full-receive' => 'Fully Received',
+        'stock-in-add-payment' => 'Add Payment',
+        'stock-in-paid' => 'Payment Status (Paid)',
 
         // stock-out
         'stock-out-view' => 'View',

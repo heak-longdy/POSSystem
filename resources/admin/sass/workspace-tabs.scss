@@ -1112,63 +1112,65 @@
     animation: mdiDropdownFadeIn 0.15s cubic-bezier(0.16, 1, 0.3, 1);
 
     .mdi-context-item {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        width: 100%;
-        padding: 7px 10px;
-        background: transparent;
-        border: none;
-        border-radius: 6px;
-        color: #334155;
-        font-size: 12.5px;
-        cursor: pointer;
-        text-align: left;
-        transition: background-color 0.12s ease;
-        box-sizing: border-box;
+        display: flex !important;
+        align-items: center !important;
+        gap: 8px !important;
+        width: 100% !important;
+        padding: 7px 10px !important;
+        background: transparent !important;
+        border: none !important;
+        border-radius: 6px !important;
+        color: #334155 !important;
+        font-size: 12.5px !important;
+        cursor: pointer !important;
+        text-align: left !important;
+        transition: background-color 0.12s ease !important;
+        box-sizing: border-box !important;
+        text-align: left !important;
+        line-height: normal !important;
 
         i {
-            font-size: 16px;
-            color: #64748b;
-            flex-shrink: 0;
-            display: flex;
-            align-items: center;
+            font-size: 16px !important;
+            color: #64748b !important;
+            flex-shrink: 0 !important;
+            display: flex !important;
+            align-items: center !important;
         }
 
         span {
-            flex: 1;
-            white-space: nowrap;
+            flex: 1 !important;
+            white-space: nowrap !important;
         }
 
         kbd {
-            font-size: 10px;
-            color: #94a3b8;
-            background: #f1f5f9;
-            border: 1px solid #e2e8f0;
-            border-radius: 3px;
-            padding: 1px 4px;
-            font-family: inherit;
+            font-size: 10px !important;
+            color: #94a3b8 !important;
+            background: #f1f5f9 !important;
+            border: 1px solid #e2e8f0 !important;
+            border-radius: 3px !important;
+            padding: 1px 4px !important;
+            font-family: inherit !important;
         }
 
         &:hover {
-            background-color: #f1f5f9;
-            color: #0f172a;
+            background-color: #f1f5f9 !important;
+            color: #0f172a !important;
 
             i {
-                color: #3b82f6;
+                color: #3b82f6 !important;
             }
         }
 
         &.danger {
-            color: #ef4444;
+            color: #ef4444 !important;
 
             i {
-                color: #ef4444;
+                color: #ef4444 !important;
             }
 
             &:hover {
-                background-color: #fef2f2;
-                color: #dc2626;
+                background-color: #fef2f2 !important;
+                color: #dc2626 !important;
             }
         }
     }

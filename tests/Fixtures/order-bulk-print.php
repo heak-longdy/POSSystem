@@ -31,6 +31,7 @@ $source = preg_replace("/^\s*@include\('admin::shared.header'.*$/m", '', $source
 echo Illuminate\Support\Facades\Blade::render($source, [
     'orders' => (new Illuminate\Pagination\LengthAwarePaginator($orders, $total, 50, $page, ['path' => $request->url()]))->appends($request->query()),
     'shops' => collect([(object) ['id' => 1, 'name' => 'Central']]),
+    'creators' => collect([(object) ['id' => 1, 'name' => 'User 1']]),
     'status' => $status,
     'paymentStatus' => $status === 'all' ? null : $status,
     'fromDate' => $request->query('from_date', ''),

@@ -29,6 +29,7 @@ return [
         'staff-expense' => ['restore', 'force-delete', 'excel'],
         'other-income' => ['restore', 'force-delete', 'excel'],
         'customer' => ['detail'],
+        'stock-in' => ['full-receive', 'add-payment', 'paid'],
     ],
     // Lookup data is shared by forms and filters. Any consuming module may use it.
     'lookups' => [

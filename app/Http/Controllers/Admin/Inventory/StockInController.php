@@ -200,7 +200,7 @@ class StockInController extends Controller
                 return redirect()->route('admin-' . $this->routeName . '-create');
             }
 
-            return redirect()->route('admin-' . $this->routeName . '-view', $purchase->id);
+            return redirect()->route('admin-' . $this->routeName . '-list', 'all');
         } catch (ValidationException $e) {
             throw $e;
         } catch (\Exception $e) {
@@ -484,6 +484,10 @@ class StockInController extends Controller
 
             Session::flash('success', __('stock_in.message.delete_success') ?? 'Purchase deleted successfully');
             return response()->json(['message' => 'success', 'status' => 200]);
+        } catch (ValidationException $e) {
+            $message = collect($e->errors())->flatten()->first() ?: ($e->getMessage() ?: __('stock_in.message.delete_failed'));
+            Session::flash('warning', $message);
+            return response()->json(['message' => $message, 'error' => $message, 'errors' => $e->errors(), 'status' => 422], 422);
         } catch (\Exception $e) {
             Session::flash('warning', $e->getMessage() ?: __('stock_in.message.delete_failed'));
             return response()->json(['message' => 'unsuccess', 'status' => 404]);
@@ -512,6 +516,10 @@ class StockInController extends Controller
 
             Session::flash('success', __('stock_in.message.destroy_success') ?? 'Purchase permanently deleted');
             return response()->json(['message' => 'success', 'status' => 200]);
+        } catch (ValidationException $e) {
+            $message = collect($e->errors())->flatten()->first() ?: ($e->getMessage() ?: __('stock_in.message.destroy_failed'));
+            Session::flash('warning', $message);
+            return response()->json(['message' => $message, 'error' => $message, 'errors' => $e->errors(), 'status' => 422], 422);
         } catch (\Exception $e) {
             Session::flash('warning', __('stock_in.message.destroy_failed'));
             return response()->json(['message' => 'unsuccess', 'status' => 404]);

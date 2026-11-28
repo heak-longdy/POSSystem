@@ -39,7 +39,7 @@
         border-radius: 16px;
         background: #fff;
         box-shadow: 0 4px 20px -12px #1c355c26;
-        overflow: hidden;
+        overflow: visible;
     }
 
     .order-details-refresh .detail-header-top {
@@ -123,7 +123,72 @@
         gap: 12px 20px;
         padding: 15px 26px;
         border-top: 1px solid var(--detail-border);
+        border-radius: 0 0 15px 15px;
         background: #fbfcfe;
+    }
+
+    .order-details-refresh .slip-dropdown-wrap {
+        position: relative;
+        display: inline-flex;
+    }
+
+    .order-details-refresh .slip-dropdown-trigger {
+        gap: 7px;
+    }
+
+    .order-details-refresh .slip-chevron {
+        width: 15px !important;
+        height: 15px !important;
+        transition: transform .15s ease;
+    }
+
+    .order-details-refresh .slip-chevron.is-open {
+        transform: rotate(180deg);
+    }
+
+    .order-details-refresh .slip-dropdown-menu {
+        position: absolute;
+        top: calc(100% + 6px);
+        left: 0;
+        min-width: 280px;
+        background: #ffffff;
+        border: 1px solid #dce4ed;
+        border-radius: 10px;
+        box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.14), 0 4px 10px -4px rgba(15, 23, 42, 0.08);
+        padding: 6px;
+        z-index: 120;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+    }
+
+    .order-details-refresh .slip-dropdown-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        width: 100%;
+        padding: 9px 12px;
+        border: none;
+        background: transparent;
+        border-radius: 7px;
+        font-size: 13px;
+        font-weight: 600;
+        color: #334155 !important;
+        text-align: left !important;
+        cursor: pointer !important;
+        transition: background-color .12s ease, color .12s ease;
+    }
+
+    .order-details-refresh .slip-dropdown-item:hover {
+        background: #edf3fa !important;
+        color: var(--detail-ink) !important;
+    }
+
+    .order-details-refresh .slip-dropdown-item svg {
+        width: 15px !important;
+        height: 15px !important;
+        flex-shrink: 0 !important;
+        color: #64748b !important;
     }
 
     .order-details-refresh .btn-system,
