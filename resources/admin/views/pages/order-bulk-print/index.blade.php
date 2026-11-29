@@ -220,6 +220,7 @@
             text-decoration: none;
             cursor: pointer;
             transition: all 0.2s ease;
+            white-space: nowrap;
         }
 
         .btn-filter-reset:hover {

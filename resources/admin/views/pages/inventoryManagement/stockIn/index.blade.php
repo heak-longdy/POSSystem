@@ -695,7 +695,7 @@
                             </div>
                             <div>
                                 <label style="font-size: 12px; font-weight: 600; color: #475569; display: block; margin-bottom: 4px;">{{ __('stock_in.payment.date') }} <span style="color:#ef4444;">*</span></label>
-                                <input type="text" id="modal_index_payment_date" x-model="paymentForm.payment_date" class="form-control-custom datepicker-input" style="height: 38px; border-radius: 8px; border: 1px solid #cbd5e1; padding: 0 12px; width: 100%; font-size: 12.5px;" required>
+                                <input type="text" id="modal_index_payment_date" x-ref="paymentDate" x-model="paymentForm.payment_date" class="form-control-custom datepicker-input" style="height: 38px; border-radius: 8px; border: 1px solid #cbd5e1; padding: 0 12px; width: 100%; font-size: 12.5px;" autocomplete="off" required>
                             </div>
                         </div>
 
@@ -712,10 +712,10 @@
                     </div>
 
                     <div class="modal-footer-custom">
-                        <button type="button" class="btn-cancel-custom" @click="closeAddPaymentModal()" :disabled="submittingPayment" style="padding: 8px 16px; border: 1px solid #cbd5e1; background: #ffffff; border-radius: 7px; font-size: 12.5px; font-weight: 600; color: #475569; cursor: pointer;">
+                        <button type="button" class="btn-cancel-custom" @click="closeAddPaymentModal()" :disabled="submittingPayment" style="padding: 8px 16px; border: 1px solid #cbd5e1; background: #ffffff; border-radius: 7px; font-size: 12.5px; font-weight: 600; color: #475569; cursor: pointer;height: 38px;">
                             {{ __('global.button.cancel') }}
                         </button>
-                        <button type="submit" class="btn-submit-custom" :disabled="submittingPayment" style="padding: 8px 18px; border: none; background: #10b981; color: #ffffff; border-radius: 7px; font-size: 12.5px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
+                        <button type="submit" class="btn-submit-custom" :disabled="submittingPayment" style="padding: 8px 18px; border: none; background: #10b981; color: #ffffff; border-radius: 7px; font-size: 12.5px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;height: 38px;">
                             <i class='bx bx-check'></i>
                             <span x-show="!submittingPayment">{{ __('stock_in.payment.confirm_payment') }}</span>
                             <span x-show="submittingPayment" style="display: none;">Processing...</span>
@@ -751,7 +751,7 @@
                 submittingPayment: false,
                 paymentForm: {
                     amount: '',
-                    payment_date: moment().format('YYYY-MM-DD'),
+                    payment_date: moment().locale('en').format('YYYY-MM-DD'),
                     payment_method: 'cash'
                 },
 
@@ -1016,14 +1016,16 @@
                     const remainingVal = Number(item.remaining_amount !== undefined ? item.remaining_amount : 0);
                     this.paymentForm = {
                         amount: remainingVal > 0 ? remainingVal.toFixed(2) : '',
-                        payment_date: moment().format('YYYY-MM-DD'),
+                        payment_date: moment().locale('en').format('YYYY-MM-DD'),
                         payment_method: 'cash'
                     };
 
                     this.showAddPaymentModal = true;
 
                     this.$nextTick(() => {
-                        const $input = $(this.$root).find('#modal_index_payment_date');
+                        const $input = this.$refs.paymentDate
+                            ? $(this.$refs.paymentDate)
+                            : $(this.$root).find('#modal_index_payment_date');
                         if ($input.length && typeof $.fn.datepicker === 'function') {
                             if ($input.hasClass('hasDatepicker')) {
                                 $input.datepicker('destroy');
@@ -1051,15 +1053,18 @@
                                 onSelect: (dateText) => {
                                     this.paymentForm.payment_date = dateText;
                                 }
-                            }).on('change', (e) => {
+                            }).off('change.stockInPaymentDate').on('change.stockInPaymentDate', (e) => {
                                 this.paymentForm.payment_date = e.target.value;
                             });
+                            $input.datepicker('setDate', this.paymentForm.payment_date);
                         }
                     });
                 },
 
                 closeAddPaymentModal() {
-                    const $input = $(this.$root).find('#modal_index_payment_date');
+                    const $input = this.$refs.paymentDate
+                        ? $(this.$refs.paymentDate)
+                        : $(this.$root).find('#modal_index_payment_date');
                     if ($input.length && typeof $.fn.datepicker === 'function') {
                         $input.datepicker('hide');
                     }

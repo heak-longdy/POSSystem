@@ -515,7 +515,7 @@
                             </div>
                             <div class="form-row">
                                 <label>{{ __('stock_in.payment.date') }}<span class="req">*</span></label>
-                                <input type="text" x-model="paymentForm.payment_date" id="modal_payment_date" class="datepicker-input" autocomplete="off" required>
+                                <input type="text" x-model="paymentForm.payment_date" x-ref="paymentDate" id="modal_payment_date" class="datepicker-input" autocomplete="off" required>
                             </div>
                         </div>
 
@@ -1717,12 +1717,14 @@
                 submittingPayment: false,
                 paymentForm: {
                     amount: '{{ $purchase->remaining_amount }}',
-                    payment_date: moment().format('YYYY-MM-DD'),
+                    payment_date: moment().locale('en').format('YYYY-MM-DD'),
                     payment_method: 'cash'
                 },
 
                 closePaymentModal() {
-                    const $input = $(this.$root).find('#modal_payment_date');
+                    const $input = this.$refs.paymentDate
+                        ? $(this.$refs.paymentDate)
+                        : $(this.$root).find('#modal_payment_date');
                     if ($input.length && typeof $.fn.datepicker === 'function') {
                         $input.datepicker('hide');
                     }
@@ -1733,11 +1735,13 @@
 
                 openPaymentModal() {
                     this.paymentForm.amount = '{{ $purchase->remaining_amount }}';
-                    this.paymentForm.payment_date = moment().format('YYYY-MM-DD');
+                    this.paymentForm.payment_date = moment().locale('en').format('YYYY-MM-DD');
 
                     this.showPaymentModal = true;
                     this.$nextTick(() => {
-                        const $input = $(this.$root).find('#modal_payment_date');
+                        const $input = this.$refs.paymentDate
+                            ? $(this.$refs.paymentDate)
+                            : $(this.$root).find('#modal_payment_date');
                         if ($input.length && typeof $.fn.datepicker === 'function') {
                             if ($input.hasClass('hasDatepicker')) {
                                 $input.datepicker('destroy');
@@ -1765,9 +1769,10 @@
                                 onSelect: (dateText) => {
                                     this.paymentForm.payment_date = dateText;
                                 }
-                            }).on('change', (e) => {
+                            }).off('change.stockInPaymentDate').on('change.stockInPaymentDate', (e) => {
                                 this.paymentForm.payment_date = e.target.value;
                             });
+                            $input.datepicker('setDate', this.paymentForm.payment_date);
                         }
                     });
                 },

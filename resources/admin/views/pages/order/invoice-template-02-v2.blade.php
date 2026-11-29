@@ -196,7 +196,7 @@
     </div>
 
     <!-- Dual Signatures Section -->
-    <div class="slip-signatures-section">
+    <!-- <div class="slip-signatures-section">
         <div class="slip-sig-col">
             <div class="sig-title">{{ __('order.invoice.slip_driver_signature', [], $printLocale) }}</div>
             <div class="sig-underline"></div>
@@ -205,10 +205,10 @@
             <div class="sig-title">{{ __('order.invoice.slip_customer_signature', [], $printLocale) }}</div>
             <div class="sig-underline"></div>
         </div>
-    </div>
+    </div> -->
 
     <!-- Footer Disclaimer Note -->
-    <div class="slip-footer-disclaimer">
+    <!-- <div class="slip-footer-disclaimer">
         {{ __('order.invoice.slip_disclaimer', [], $printLocale) }}
-    </div>
+    </div> -->
 </div>
