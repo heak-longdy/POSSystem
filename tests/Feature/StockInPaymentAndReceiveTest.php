@@ -325,7 +325,7 @@ class StockInPaymentAndReceiveTest extends TestCase
         return $purchase->fresh('items');
     }
 
-    public function test_marking_ordered_stock_in_as_paid_automatically_receives_items_into_stock(): void
+    public function test_marking_ordered_stock_in_as_paid_does_not_auto_receive_items_until_fully_received(): void
     {
         $purchase = $this->createOrderedPurchase(5, 10.00);
 
@@ -344,13 +344,51 @@ class StockInPaymentAndReceiveTest extends TestCase
 
         $this->assertSame('paid', $purchase->payment_status);
         $this->assertSame(50.0, (float) $purchase->paid_amount);
-        $this->assertSame('received', $purchase->order_status);
-        $this->assertSame(5.0, (float) $item->qty_received);
+        $this->assertSame('ordered', $purchase->order_status);
+        $this->assertTrue($purchase->can_receive);
+        $this->assertFalse($purchase->can_pay);
+        $this->assertSame(0.0, (float) $item->qty_received);
 
         $this->assertDatabaseHas('purchase_payments', [
             'purchase_id' => $purchase->id,
             'amount' => 50.00,
         ]);
+        $this->assertSame(0, PurchaseReceipt::where('purchase_id', $purchase->id)->count());
+        $this->assertNull(
+            StockOnHand::where('shop_id', $this->shop->id)->where('product_id', $this->product->id)->first()
+        );
+        $this->assertSame(0, StockIn::where('purchase_id', $purchase->id)->count());
+        $this->assertSame(0, StockHistory::where('shop_id', $this->shop->id)->where('product_id', $this->product->id)->count());
+
+        // User must explicitly click Fully Received to receive goods and update stock
+        $detailHtml = $this->actingAs($this->staff)
+            ->get(route('admin-stock-in-view', $purchase->id))
+            ->assertOk()
+            ->getContent();
+        $this->assertStringContainsString('@click="markAsFullyReceived(', $detailHtml);
+        $this->assertStringNotContainsString('All remaining ordered items will also be marked as Received', $detailHtml);
+        $this->assertStringNotContainsString('once marked as Fully Received or Paid', $detailHtml);
+
+        $indexHtml = $this->actingAs($this->staff)
+            ->get(route('admin-stock-in-list', 'all'))
+            ->assertOk()
+            ->getContent();
+        $this->assertStringNotContainsString('All remaining ordered items will also be marked as Received', $indexHtml);
+
+        $this->actingAs($this->staff)
+            ->postJson(route('admin-stock-in-full-receive', $purchase->id), [
+                'received_date' => now()->toDateString(),
+            ])
+            ->assertOk()
+            ->assertJsonPath('status', 200);
+
+        $purchase->refresh();
+        $item->refresh();
+
+        $this->assertSame('paid', $purchase->payment_status);
+        $this->assertSame('received', $purchase->order_status);
+        $this->assertFalse($purchase->can_receive);
+        $this->assertSame(5.0, (float) $item->qty_received);
         $this->assertSame(1, PurchaseReceipt::where('purchase_id', $purchase->id)->count());
 
         $stockOnHand = StockOnHand::where('shop_id', $this->shop->id)
@@ -395,7 +433,7 @@ class StockInPaymentAndReceiveTest extends TestCase
         );
     }
 
-    public function test_partial_payment_keeps_order_status_ordered_and_paid_action_later_auto_receives(): void
+    public function test_partial_payment_and_paid_action_keep_order_status_ordered_until_full_receive(): void
     {
         $purchase = $this->createOrderedPurchase(6, 10.00);
 
@@ -420,7 +458,7 @@ class StockInPaymentAndReceiveTest extends TestCase
             StockOnHand::where('shop_id', $this->shop->id)->where('product_id', $this->product->id)->first()
         );
 
-        // Clicking Payment Status (Paid) pays remaining 40.00 and auto-receives all 6 units.
+        // Clicking Payment Status (Paid) pays remaining 40.00 but keeps order_status as ordered.
         $this->actingAs($this->staff)
             ->postJson(route('admin-stock-in-update-payment-status', $purchase->id), [
                 'payment_status' => 'paid',
@@ -432,9 +470,26 @@ class StockInPaymentAndReceiveTest extends TestCase
         $purchase->refresh();
         $this->assertSame('paid', $purchase->payment_status);
         $this->assertSame(60.0, (float) $purchase->paid_amount);
+        $this->assertSame('ordered', $purchase->order_status);
+        $this->assertSame(0.0, (float) $purchase->items()->firstOrFail()->qty_received);
+        $this->assertSame(2, PurchasePayment::where('purchase_id', $purchase->id)->count());
+        $this->assertSame(0, PurchaseReceipt::where('purchase_id', $purchase->id)->count());
+        $this->assertNull(
+            StockOnHand::where('shop_id', $this->shop->id)->where('product_id', $this->product->id)->first()
+        );
+
+        // User then clicks Fully Received to receive all 6 units into stock.
+        $this->actingAs($this->staff)
+            ->postJson(route('admin-stock-in-full-receive', $purchase->id), [
+                'received_date' => now()->toDateString(),
+            ])
+            ->assertOk()
+            ->assertJsonPath('status', 200);
+
+        $purchase->refresh();
+        $this->assertSame('paid', $purchase->payment_status);
         $this->assertSame('received', $purchase->order_status);
         $this->assertSame(6.0, (float) $purchase->items()->firstOrFail()->qty_received);
-        $this->assertSame(2, PurchasePayment::where('purchase_id', $purchase->id)->count());
         $this->assertSame(1, PurchaseReceipt::where('purchase_id', $purchase->id)->count());
         $this->assertSame(
             6.0,

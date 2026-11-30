@@ -80,6 +80,7 @@ return [
         'all_staff' => 'បុគ្គលិកទាំងអស់',
         'shop' => 'ហាង / សាខា',
         'search' => 'ស្វែងរក...',
+        'advanced_filter' => 'តម្រងកម្រិតខ្ពស់',
     ],
 
     'history' => [

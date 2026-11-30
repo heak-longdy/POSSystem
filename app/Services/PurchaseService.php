@@ -580,25 +580,7 @@ class PurchaseService
             $payment->created_by     = Auth::id() ?? 1;
             $payment->save();
 
-            $purchase->loadMissing('items');
-            $hasUnreceivedItems = $purchase->items->contains(
-                fn ($item) => ((float) $item->qty - (float) $item->qty_received) > 0.0001
-            );
-
-            if ($purchase->order_status !== 'cancelled' && $purchase->order_status !== 'received' && $hasUnreceivedItems) {
-                if ($purchase->order_status === 'draft') {
-                    $purchase->order_status = 'ordered';
-                    $purchase->save();
-                }
-
-                $this->receiveAllRemaining($purchase, [
-                    'received_date' => $paymentDate,
-                    'reference_no'  => $data['reference_no'] ?? null,
-                    'remark'        => $data['note'] ?? 'Auto-received when marked as Paid',
-                ]);
-            } else {
-                $purchase->recalculateTotals();
-            }
+            $purchase->recalculateTotals();
 
             return $payment;
         });

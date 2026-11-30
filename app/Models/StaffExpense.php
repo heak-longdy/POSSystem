@@ -86,6 +86,10 @@ class StaffExpense extends Model
     {
         if ($from && $to) {
             return $query->whereBetween('expense_date', [$from, $to]);
+        } elseif ($from) {
+            return $query->whereDate('expense_date', '>=', $from);
+        } elseif ($to) {
+            return $query->whereDate('expense_date', '<=', $to);
         }
         return $query;
     }

@@ -427,7 +427,7 @@
                         <div class="empty-tab-state">
                             <span class="empty-icon-circle"><i class='bx bx-box'></i></span>
                             <strong>No Goods Receipts Yet</strong>
-                            <span>Items will appear here once marked as Fully Received or Paid.</span>
+                            <span>Items will appear here once marked as Fully Received.</span>
                         </div>
                     @endif
                 </div>
@@ -1886,10 +1886,7 @@
                 markAsPaid(item) {
                     const poDisplay = item.purchase_number || (item.reference_no || `${item.id}`);
                     const remainingText = item.formatted_remaining_amount || ('$' + Number(item.remaining_amount || 0).toFixed(2));
-                    const receiveNote = item.order_status !== 'received'
-                        ? `<small style="color:#2563eb;font-weight:600;display:block;margin-top:4px;">All remaining ordered items will also be marked as Received and added to warehouse stock.</small>`
-                        : '';
-                    const message = `Are you sure you want to mark Purchase Order "<b>${poDisplay}</b>" as Paid?<br><small style="color:#10b981;font-weight:600;display:block;margin-top:6px;">Remaining balance to pay: ${remainingText}</small>${receiveNote}`;
+                    const message = `Are you sure you want to mark Purchase Order "<b>${poDisplay}</b>" as Paid?<br><small style="color:#10b981;font-weight:600;display:block;margin-top:6px;">Remaining balance to pay: ${remainingText}</small>`;
                     if (this.$store && this.$store.confirmDialog) {
                         this.$store.confirmDialog.open({
                             data: {

@@ -80,6 +80,7 @@ return [
         'all_staff' => 'All Staff Members',
         'shop' => 'Shop / Branch',
         'search' => 'Search...',
+        'advanced_filter' => 'Advanced Filter',
     ],
 
     'history' => [
