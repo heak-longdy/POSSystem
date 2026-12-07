@@ -197,6 +197,18 @@ return [
                 'dropDown' => 'disable',
             ],
             [
+                'type' => 'single',
+                'active' => 'admin/report/stock-on-hand,admin/report/stock-on-hand/*',
+                'path' => 'admin/report/stock-on-hand',
+                'permission' => ['report-stock-on-hand-view'],
+                'name' => [
+                    'en' => 'Stock On Hand Report',
+                    'km' => 'របាយការណ៍ស្តុកដែលមាន',
+                ],
+                'icon' => 'bx-box',
+                'dropDown' => 'disable',
+            ],
+            [
                 'type'  => 'single',
                 'active' => 'admin/report/staff-expense,admin/report/staff-expense/*',
                 'path' => 'admin/report/staff-expense/daily',

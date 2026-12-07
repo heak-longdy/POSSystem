@@ -530,6 +530,7 @@ class PermissionSeeder extends Seeder
         (new RemainingAmountPermissionSeeder())->run();
         (new OtherIncomePermissionSeeder())->run();
         (new ConsolidatedProductQuantityPermissionSeeder())->run();
+        (new StockOnHandReportPermissionSeeder())->run();
         app()[\Spatie\Permission\PermissionRegistrar::class]->forgetCachedPermissions();
     }
     private function module(array $attributes)

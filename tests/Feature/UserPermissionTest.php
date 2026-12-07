@@ -658,7 +658,7 @@ class UserPermissionTest extends TestCase
         $expected = [
             'Dashboard', 'Product', 'Order', 'Order Bulk Print', 'Remaining Amount', 'Shop', 'Customer',
             'Stock In', 'Stock Out', 'Stock Transfer', 'Stock On Hand', 'Stock Movement',
-            'Report Sales', 'Consolidated Product Quantity', 'Report Inventory Movement',
+            'Report Sales', 'Consolidated Product Quantity', 'Report Inventory Movement', 'Stock On Hand Report',
             'Staff Expense Report', 'Other Income Report',
             'Staff', 'Staff Expense', 'Other Income', 'User', 'File Manager',
             'Position', 'Category', 'Other Income Category', 'Supplier', 'UOM', 'Invoice Setting', 'Backup & Restore'
@@ -669,7 +669,7 @@ class UserPermissionTest extends TestCase
             $groups->map(fn ($item) => $item['label']['en'])->all());
         $this->assertSame(['Stock In', 'Stock Out', 'Stock Transfer', 'Stock On Hand', 'Stock Movement'],
             PermissionModuleSelection::flatten($groups[0]['children'])->pluck('name')->all());
-        $this->assertSame(['Report Sales', 'Consolidated Product Quantity', 'Report Inventory Movement', 'Staff Expense Report', 'Other Income Report'],
+        $this->assertSame(['Report Sales', 'Consolidated Product Quantity', 'Report Inventory Movement', 'Stock On Hand Report', 'Staff Expense Report', 'Other Income Report'],
             PermissionModuleSelection::flatten($groups[1]['children'])->pluck('name')->all());
         $settings = $groups[2]['children'];
         $this->assertSame(['Staff', 'Staff Expense', 'Other Income', 'User'],

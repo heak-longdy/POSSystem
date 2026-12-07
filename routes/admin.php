@@ -46,6 +46,7 @@ use App\Http\Controllers\Admin\Report\StaffExpenseReportController;
 use App\Http\Controllers\Admin\Report\OtherIncomeReportController;
 use App\Http\Controllers\Admin\Report\CustomerRemainingAmountReportController;
 use App\Http\Controllers\Admin\Report\ConsolidatedProductQuantityReportController;
+use App\Http\Controllers\Admin\Report\StockOnHandReportController;
 use App\Http\Controllers\Admin\OtherIncomeController;
 use App\Http\Controllers\Admin\OtherIncomeCategoryController;
 
@@ -487,6 +488,15 @@ Route::middleware(['AdminGuard', \App\Http\Middleware\CheckAdminPermission::clas
             Route::get('monthly', [InventoryMovementReportController::class, 'monthly'])->name('monthly');
             Route::get('report', [InventoryMovementReportController::class, 'report'])->name('report');
             Route::get('details/{period}', [InventoryMovementReportController::class, 'details'])->name('details');
+        });
+
+        // Report Management - Stock On Hand Report
+        Route::group([
+            'prefix' => 'report/stock-on-hand',
+            'as'     => 'report-stock-on-hand-',
+        ], function () {
+            Route::get('/', [StockOnHandReportController::class, 'index'])->name('index');
+            Route::get('report', [StockOnHandReportController::class, 'report'])->name('report');
         });
 
         // Report Management - Customer Remaining Amount Report

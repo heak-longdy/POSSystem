@@ -96,6 +96,7 @@ return [
         'report_inventory' => 'Report Inventory Movement',
         'report_inventory_movement' => 'Report Inventory Movement',
         'inventory_movement' => 'Inventory Movement Report',
+        'stock_on_hand_report' => 'Stock On Hand Report',
         'staff_expense' => 'Staff Expense',
         'report_staff_expense' => 'Staff Expense Report',
         'staff_expense_report' => 'Staff Expense Report',
@@ -362,6 +363,10 @@ return [
         // report-inventory
         'report-inventory-view' => 'View',
         'report-inventory-excel' => 'Export Excel',
+
+        // report-stock-on-hand
+        'report-stock-on-hand-view' => 'View',
+        'report-stock-on-hand-excel' => 'Export Excel',
 
         // staff-expense
         'staff-expense-view' => 'View',
