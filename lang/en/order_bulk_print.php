@@ -71,6 +71,8 @@ return [
         'print_delivery_slips_v1' => 'Delivery Slip (With Shop Info)',
         'print_delivery_slips_v2' => 'Delivery Slip (Customer Only)',
         'consolidated_product_quantity' => 'Consolidated Product Quantity',
+        'consolidated_product_quantity_v1' => 'Consolidated Product Quantity (Standard)',
+        'consolidated_product_quantity_v2' => 'Consolidated Product Quantity (Customer & Amount)',
         'loading_matching' => 'Fetching matching order IDs...',
     ],
 
@@ -80,6 +82,7 @@ return [
         'title_delivery_slip_v1' => 'Bulk Delivery Slip (With Shop Info) Preview',
         'title_delivery_slip_v2' => 'Bulk Delivery Slip (Customer Only) Preview',
         'title_consolidated' => 'Consolidated Product Quantity',
+        'title_consolidated_v2' => 'Consolidated Product Quantity (Customer & Amount)',
         'load_report_draft' => 'Load Report (Draft)',
         'meta_docs' => ':count documents',
         'prepared' => 'Prepared: :date',

@@ -71,6 +71,8 @@ return [
         'print_delivery_slips_v1' => 'ប័ណ្ណប្រគល់ទំនិញ (មានព័ត៌មានហាង)',
         'print_delivery_slips_v2' => 'ប័ណ្ណប្រគល់ទំនិញ (ព័ត៌មានអតិថិជនតែប៉ុណ្ណោះ)',
         'consolidated_product_quantity' => 'បរិមាណទំនិញសរុប',
+        'consolidated_product_quantity_v1' => 'បរិមាណទំនិញសរុប (គំរូដើម)',
+        'consolidated_product_quantity_v2' => 'បរិមាណទំនិញសរុប (អតិថិជន និងទឹកប្រាក់សរុប)',
         'loading_matching' => 'កំពុងទាញយកទិន្នន័យ...',
     ],
 
@@ -80,6 +82,7 @@ return [
         'title_delivery_slip_v1' => 'មើលគំរូប័ណ្ណប្រគល់ទំនិញ (មានព័ត៌មានហាង) ជាក្រុម',
         'title_delivery_slip_v2' => 'មើលគំរូប័ណ្ណប្រគល់ទំនិញ (ព័ត៌មានអតិថិជនតែប៉ុណ្ណោះ) ជាក្រុម',
         'title_consolidated' => 'បរិមាណទំនិញសរុប',
+        'title_consolidated_v2' => 'បរិមាណទំនិញសរុប (អតិថិជន និងទឹកប្រាក់សរុប)',
         'load_report_draft' => 'Load Report (Draft)',
         'meta_docs' => ':count ឯកសារ',
         'prepared' => 'រៀបចំនៅ: :date',

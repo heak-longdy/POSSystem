@@ -1,14 +1,18 @@
 @extends('admin::shared.layout')
 
 @php
-    $isConsolidated = ($documentType ?? '') === 'consolidated';
+    $isConsolidatedV1 = ($documentType ?? '') === 'consolidated';
+    $isConsolidatedV2 = ($documentType ?? '') === 'consolidated_v2';
+    $isConsolidated = $isConsolidatedV1 || $isConsolidatedV2;
     $isInvoice = ($documentType ?? 'invoice') === 'invoice';
     $isDeliverySlip = ($documentType ?? '') === 'delivery_slip';
     $isDeliverySlipV1 = ($documentType ?? '') === 'delivery_slip_v1';
     $isDeliverySlipV2 = ($documentType ?? '') === 'delivery_slip_v2';
     $hasSidebar = $isInvoice || $isDeliverySlip || $isDeliverySlipV1 || $isDeliverySlipV2;
 
-    if ($isConsolidated) {
+    if ($isConsolidatedV2) {
+        $docTitle = __('order_bulk_print.preview.title_consolidated_v2');
+    } elseif ($isConsolidatedV1) {
         $docTitle = __('order_bulk_print.preview.title_consolidated');
     } elseif ($isInvoice) {
         $docTitle = __('order_bulk_print.preview.title_invoice');
@@ -925,6 +929,11 @@
                             <span class="toolbar-badge" style="background: #10b981;">
                                 {{ number_format($overallQuantity ?? 0) }} {{ __('order_bulk_print.preview.total_quantity') }}
                             </span>
+                            @if ($isConsolidatedV2)
+                                <span class="toolbar-badge" style="background: #0f766e;">
+                                    ${{ number_format((float) ($overallAmount ?? 0), 2) }}
+                                </span>
+                            @endif
                         @endif
                         <span class="toolbar-badge" style="background: #334155;">
                             {{ $locale === 'km' ? __('order_bulk_print.selection.khmer') : __('order_bulk_print.selection.english') }}
@@ -1042,20 +1051,38 @@
                 @if ($isConsolidated)
                     <section class="bulk-preview-item" style="margin-bottom: 0;">
                         <div class="paper-sheet-box" style="padding: 0 !important; background: transparent !important; border: none !important; box-shadow: none !important;">
-                            @include('admin::pages.order-bulk-print.partials.consolidated-template', [
-                                'orders' => $orders,
-                                'consolidatedProducts' => $consolidatedProducts ?? [],
-                                'overallQuantity' => $overallQuantity ?? 0,
-                                'totalProducts' => $totalProducts ?? 0,
-                                'delLocation' => $delLocation ?? '',
-                                'delDate' => $delDate ?? '',
-                                'driverName' => $driverName ?? '',
-                                'stopsCount' => $stopsCount ?? ($orders->count() ?? 0),
-                                'documentNo' => $documentNo ?? '',
-                                'reportDate' => $reportDate ?? now()->format('m/d/y'),
-                                'reportTime' => $reportTime ?? now()->format('g:iA'),
-                                'printLocale' => $locale ?? 'en',
-                            ])
+                            @if ($isConsolidatedV2)
+                                @include('admin::pages.order-bulk-print.partials.consolidated-template-v2', [
+                                    'orders' => $orders,
+                                    'consolidatedProducts' => $consolidatedProducts ?? [],
+                                    'overallQuantity' => $overallQuantity ?? 0,
+                                    'overallAmount' => $overallAmount ?? 0,
+                                    'totalProducts' => $totalProducts ?? 0,
+                                    'delLocation' => $delLocation ?? '',
+                                    'delDate' => $delDate ?? '',
+                                    'driverName' => $driverName ?? '',
+                                    'stopsCount' => $stopsCount ?? ($orders->count() ?? 0),
+                                    'documentNo' => $documentNo ?? '',
+                                    'reportDate' => $reportDate ?? now()->format('m/d/y'),
+                                    'reportTime' => $reportTime ?? now()->format('g:iA'),
+                                    'printLocale' => $locale ?? 'en',
+                                ])
+                            @else
+                                @include('admin::pages.order-bulk-print.partials.consolidated-template', [
+                                    'orders' => $orders,
+                                    'consolidatedProducts' => $consolidatedProducts ?? [],
+                                    'overallQuantity' => $overallQuantity ?? 0,
+                                    'totalProducts' => $totalProducts ?? 0,
+                                    'delLocation' => $delLocation ?? '',
+                                    'delDate' => $delDate ?? '',
+                                    'driverName' => $driverName ?? '',
+                                    'stopsCount' => $stopsCount ?? ($orders->count() ?? 0),
+                                    'documentNo' => $documentNo ?? '',
+                                    'reportDate' => $reportDate ?? now()->format('m/d/y'),
+                                    'reportTime' => $reportTime ?? now()->format('g:iA'),
+                                    'printLocale' => $locale ?? 'en',
+                                ])
+                            @endif
                         </div>
                     </section>
                 @else

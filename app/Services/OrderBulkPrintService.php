@@ -9,14 +9,17 @@ use Illuminate\Validation\ValidationException;
 class OrderBulkPrintService
 {
     public function __construct(
-        protected InvoiceService $invoiceService
-    ) {}
+        protected InvoiceService $invoiceService,
+        protected ?OrderPricing $orderPricing = null
+    ) {
+        $this->orderPricing = $orderPricing ?? app(OrderPricing::class);
+    }
 
     /**
      * Prepare orders data and context for bulk preview.
      *
      * @param array<int> $orderIds
-     * @param string $documentType ('invoice' | 'delivery_slip' | 'delivery_slip_v1' | 'delivery_slip_v2' | 'consolidated')
+     * @param string $documentType ('invoice' | 'delivery_slip' | 'delivery_slip_v1' | 'delivery_slip_v2' | 'consolidated' | 'consolidated_v2')
      * @param string $locale ('en' | 'km')
      * @return array
      */
@@ -88,8 +91,9 @@ class OrderBulkPrintService
             : [];
 
         // Build isolated per-order render context for invoice/delivery_slip
+        $isConsolidatedType = in_array($documentType, ['consolidated', 'consolidated_v2'], true);
         $items = [];
-        if ($documentType !== 'consolidated') {
+        if (!$isConsolidatedType) {
             foreach ($orders as $order) {
                 $cName = $order->customer?->name ?: ($order->customer?->phone ?: __('order.walk_in_customer', [], $locale));
                 $cPhone = $order->customer?->phone ?: 'N/A';
@@ -110,11 +114,20 @@ class OrderBulkPrintService
         // Build consolidated products grouping and metadata
         $consolidatedProducts = [];
         $overallQuantity = 0;
+        $overallAmount = 0.0;
+        $totalProducts = 0;
 
-        if ($documentType === 'consolidated') {
+        if ($isConsolidatedType) {
+            $groupByCustomer = $documentType === 'consolidated_v2';
             $productMap = [];
+            $distinctProductIds = [];
 
             foreach ($orders as $order) {
+                $customerId = $order->customer_id ? (int) $order->customer_id : 0;
+                $customerName = $groupByCustomer
+                    ? (($order->customer?->name ?: ($order->customer?->phone ?: __('order.walk_in_customer', [], $locale))) ?: 'N/A')
+                    : '';
+
                 foreach ($order->orderDetails as $detail) {
                     if ($detail->deleted_at !== null) {
                         continue;
@@ -132,44 +145,42 @@ class OrderBulkPrintService
                     }
 
                     $productId = (int) $detail->product_id;
+                    $distinctProductIds[$productId] = true;
+                    $groupKey = $groupByCustomer ? $customerId : $productId;
 
-                    if (!isset($productMap[$productId])) {
-                        $product = $detail->product;
-
-                        $rawName = $product?->name ?? 'N/A';
-                        if (is_string($rawName) && str_starts_with(trim($rawName), '{')) {
-                            $decoded = json_decode($rawName, true);
-                            $productName = $decoded[$locale] ?? ($decoded['km'] ?? ($decoded['en'] ?? $rawName));
+                    if (!isset($productMap[$groupKey])) {
+                        if ($groupByCustomer) {
+                            $productMap[$groupKey] = [
+                                'customer_id' => $customerId,
+                                'customer_name' => (string) $customerName,
+                                'total_qty' => 0,
+                                'total_amount' => 0.0,
+                                'order_ids' => [],
+                            ];
                         } else {
-                            $productName = $rawName;
+                            $meta = $this->extractProductMetadata($detail, $locale);
+                            $productMap[$groupKey] = [
+                                'product_id' => $productId,
+                                'product_code' => $meta['product_code'],
+                                'product_name' => $meta['product_name'],
+                                'uom_name' => $meta['uom_name'],
+                                'total_qty' => 0,
+                                'subunits' => 0,
+                                'order_ids' => [],
+                            ];
                         }
-                        $productName = $productName ?: 'N/A';
-
-                        $rawUom = $product?->uom?->name ?? 'N/A';
-                        if (is_string($rawUom) && str_starts_with(trim($rawUom), '{')) {
-                            $decodedUom = json_decode($rawUom, true);
-                            $uomName = $decodedUom[$locale] ?? ($decodedUom['km'] ?? ($decodedUom['en'] ?? $rawUom));
-                        } else {
-                            $uomName = $rawUom;
-                        }
-                        $uomName = $uomName ?: 'N/A';
-
-                        $productCode = $product?->code ?: ($product?->barcode ?: ($productId ? sprintf('%04d', $productId) : 'N/A'));
-
-                        $productMap[$productId] = [
-                            'product_id' => $productId,
-                            'product_code' => (string) $productCode,
-                            'product_name' => (string) $productName,
-                            'uom_name' => (string) $uomName,
-                            'total_qty' => 0,
-                            'subunits' => 0,
-                            'order_ids' => [],
-                        ];
                     }
 
-                    $productMap[$productId]['total_qty'] += $qty;
-                    $productMap[$productId]['order_ids'][] = $order->id;
+                    $productMap[$groupKey]['total_qty'] += $qty;
+                    $productMap[$groupKey]['order_ids'][] = $order->id;
                     $overallQuantity += $qty;
+
+                    if ($groupByCustomer) {
+                        $line = $this->orderPricing->line($detail);
+                        $lineAmount = (float) ($line['total'] ?? 0.0);
+                        $productMap[$groupKey]['total_amount'] = round($productMap[$groupKey]['total_amount'] + $lineAmount, 2);
+                        $overallAmount = round($overallAmount + $lineAmount, 2);
+                    }
                 }
             }
 
@@ -180,8 +191,15 @@ class OrderBulkPrintService
             unset($row);
 
             $consolidatedProducts = array_values($productMap);
+            $totalProducts = count($distinctProductIds);
 
-            usort($consolidatedProducts, function ($a, $b) {
+            usort($consolidatedProducts, function ($a, $b) use ($groupByCustomer) {
+                if ($groupByCustomer) {
+                    $cmp = strnatcasecmp($a['customer_name'], $b['customer_name']);
+                    if ($cmp !== 0) return $cmp;
+                    return $a['customer_id'] <=> $b['customer_id'];
+                }
+
                 $cmp = strnatcasecmp($a['product_code'], $b['product_code']);
                 if ($cmp !== 0) return $cmp;
                 $cmp = strnatcasecmp($a['product_name'], $b['product_name']);
@@ -217,7 +235,8 @@ class OrderBulkPrintService
             'totalDetailRows' => $totalDetailRows,
             'consolidatedProducts' => $consolidatedProducts,
             'overallQuantity' => $overallQuantity,
-            'totalProducts' => count($consolidatedProducts),
+            'overallAmount' => $overallAmount,
+            'totalProducts' => $totalProducts,
             'delLocation' => $delLocation,
             'delDate' => $delDate,
             'driverName' => $driverName,
@@ -226,5 +245,41 @@ class OrderBulkPrintService
             'reportDate' => now()->format('m/d/y'),
             'reportTime' => now()->format('g:iA'),
         ];
+    }
+
+    /**
+     * Extract localized product code, name, and UOM label for consolidated reports.
+     */
+    protected function extractProductMetadata($detail, string $locale): array
+    {
+        $product = $detail->product;
+        $productId = (int) $detail->product_id;
+
+        $productName = $this->resolveLocalizedText($product?->name, $locale);
+        $uomName = $this->resolveLocalizedText($product?->uom?->name, $locale);
+        $productCode = $product?->code ?: ($product?->barcode ?: ($productId ? sprintf('%04d', $productId) : 'N/A'));
+
+        return [
+            'product_code' => (string) $productCode,
+            'product_name' => $productName,
+            'uom_name' => $uomName,
+        ];
+    }
+
+    protected function resolveLocalizedText(?string $raw, string $locale, string $default = 'N/A'): string
+    {
+        if ($raw === null || $raw === '') {
+            return $default;
+        }
+
+        if (str_starts_with(trim($raw), '{')) {
+            $decoded = json_decode($raw, true);
+            if (is_array($decoded)) {
+                $resolved = $decoded[$locale] ?? ($decoded['km'] ?? ($decoded['en'] ?? $raw));
+                return $resolved ?: $default;
+            }
+        }
+
+        return $raw ?: $default;
     }
 }

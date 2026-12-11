@@ -173,6 +173,11 @@ class OrderBulkPrintTest extends TestCase
         $response->assertSee('bulk-slip-dropdown-menu');
         $response->assertSee(__('order_bulk_print.selection.print_delivery_slips'));
         $response->assertSee(__('order_bulk_print.selection.print_delivery_slips_v2'));
+        $response->assertSee('bulk-consolidated-dropdown');
+        $response->assertSee('bulk-consolidated-dropdown-menu');
+        $response->assertSee(__('order_bulk_print.selection.consolidated_product_quantity'));
+        $response->assertSee(__('order_bulk_print.selection.consolidated_product_quantity_v1'));
+        $response->assertSee(__('order_bulk_print.selection.consolidated_product_quantity_v2'));
     }
 
     public function test_bulk_print_translates_status_column_in_khmer_and_english(): void
@@ -614,5 +619,139 @@ class OrderBulkPrintTest extends TestCase
         $this->assertStringContainsString('N/A', $htmlSlipV2);
         $this->assertStringNotContainsString('undefined', $htmlSlipV2);
         $this->assertStringNotContainsString('---', $htmlSlipV2);
+    }
+
+    public function test_consolidated_preview_keeps_existing_template_and_adds_v2_by_product_and_customer(): void
+    {
+        $customerA = Customer::create(['name' => 'Sokha Mart', 'phone' => '012000001', 'status' => 1]);
+        $customerB = Customer::create(['name' => 'Dara Shop', 'phone' => '012000002', 'status' => 1]);
+
+        DB::table('products')->where('id', 1)->update(['name' => 'Pure Water 500ml', 'code' => 'P001']);
+        DB::table('products')->insert([
+            ['id' => 2, 'name' => 'Green Tea 350ml', 'code' => 'P002', 'status' => 1],
+            ['id' => 3, 'name' => 'Orange Juice 1L', 'code' => 'P003', 'status' => 1],
+        ]);
+
+        // Customer A across two orders for P001 + bonus P002
+        $orderA1 = $this->createOrder(['customer_id' => $customerA->id, 'invoice_number' => 'INV-C1']);
+        $orderA2 = $this->createOrder(['customer_id' => $customerA->id, 'invoice_number' => 'INV-C2']);
+        // Customer B for P001 with per-unit discount
+        $orderB1 = $this->createOrder(['customer_id' => $customerB->id, 'invoice_number' => 'INV-C3']);
+        // Walk-in customer for P003
+        $orderWalkIn = $this->createOrder(['customer_id' => null, 'invoice_number' => 'INV-C4']);
+
+        OrderDetail::create([
+            'order_id' => $orderA1->id,
+            'product_id' => 1,
+            'type' => 'product',
+            'price' => 5.00,
+            'qty' => 10,
+        ]);
+        OrderDetail::create([
+            'order_id' => $orderA1->id,
+            'product_id' => 2,
+            'type' => 'product',
+            'price' => 3.00,
+            'qty' => 2,
+            'is_bonus' => true,
+        ]);
+        OrderDetail::create([
+            'order_id' => $orderA2->id,
+            'product_id' => 1,
+            'type' => 'product',
+            'price' => 5.00,
+            'qty' => 5,
+        ]);
+        OrderDetail::create([
+            'order_id' => $orderB1->id,
+            'product_id' => 1,
+            'type' => 'product',
+            'price' => 5.00,
+            'product_discount' => 0.50,
+            'product_discount_type' => 'usd',
+            'qty' => 4,
+        ]);
+        OrderDetail::create([
+            'order_id' => $orderWalkIn->id,
+            'product_id' => 3,
+            'type' => 'product',
+            'price' => 12.00,
+            'qty' => 3,
+        ]);
+
+        $orderIds = [$orderA1->id, $orderA2->id, $orderB1->id, $orderWalkIn->id];
+
+        $service = app(OrderBulkPrintService::class);
+
+        // 1. Existing 'consolidated' remains grouped by product only
+        $legacyData = $service->prepareForPreview($orderIds, 'consolidated', 'en');
+        $this->assertSame(3, $legacyData['totalProducts']);
+        $this->assertSame(24.0, (float) $legacyData['overallQuantity']);
+        $this->assertCount(3, $legacyData['consolidatedProducts']);
+        $this->assertSame('P001', $legacyData['consolidatedProducts'][0]['product_code']);
+        $this->assertEquals(19, $legacyData['consolidatedProducts'][0]['total_qty']);
+        $this->assertArrayNotHasKey('customer_name', $legacyData['consolidatedProducts'][0]);
+        $this->assertArrayNotHasKey('total_amount', $legacyData['consolidatedProducts'][0]);
+
+        // 2. New 'consolidated_v2' groups by customer only with total_qty and total_amount
+        $data = $service->prepareForPreview($orderIds, 'consolidated_v2', 'en');
+
+        $this->assertSame(3, $data['totalProducts']);
+        $this->assertSame(24.0, (float) $data['overallQuantity']);
+        $this->assertEquals(129.00, $data['overallAmount']);
+        $this->assertCount(3, $data['consolidatedProducts']);
+
+        // Sorted by customer_name (Dara Shop, Sokha Mart, Walk-in Customer)
+        $rows = $data['consolidatedProducts'];
+        $this->assertSame('Dara Shop', $rows[0]['customer_name']);
+        $this->assertEquals(4, $rows[0]['total_qty']);
+        $this->assertEquals(18.00, $rows[0]['total_amount']);
+
+        $this->assertSame('Sokha Mart', $rows[1]['customer_name']);
+        $this->assertEquals(17, $rows[1]['total_qty']);
+        $this->assertEquals(75.00, $rows[1]['total_amount']);
+
+        $this->assertSame(__('order.walk_in_customer', [], 'en'), $rows[2]['customer_name']);
+        $this->assertEquals(3, $rows[2]['total_qty']);
+        $this->assertEquals(36.00, $rows[2]['total_amount']);
+
+        $this->actingAs($this->permittedUser);
+
+        // Existing template renders without Customer / Total Amount columns
+        $legacyResponse = $this->post(route('admin-order-bulk-print-preview'), [
+            'document_type' => 'consolidated',
+            'print_locale' => 'en',
+            'order_ids' => $orderIds,
+        ])->assertOk();
+
+        $legacyResponse->assertSee('id="consolidatedReportArea"', false);
+        $legacyResponse->assertSee('Article No.');
+        $legacyResponse->assertSee('Article Name');
+        $legacyResponse->assertSee('Units');
+        $legacyResponse->assertDontSee('Subunits');
+        $legacyResponse->assertDontSee('id="consolidatedReportAreaV2"', false);
+        $legacyResponse->assertDontSee('Total Amount');
+
+        // New v2 template renders only Customer and Total Amount columns
+        $response = $this->post(route('admin-order-bulk-print-preview'), [
+            'document_type' => 'consolidated_v2',
+            'print_locale' => 'en',
+            'order_ids' => $orderIds,
+        ])->assertOk();
+
+        $response->assertSee('id="consolidatedReportAreaV2"', false);
+        $response->assertSee('Customer');
+        $response->assertSee('Total Amount');
+        $response->assertDontSee('Article No.');
+        $response->assertDontSee('Article Name');
+        $response->assertDontSee('<th>Units</th>', false);
+        $response->assertDontSee('Subunits');
+        $response->assertSee('Dara Shop');
+        $response->assertSee('Sokha Mart');
+        $response->assertSee(__('order.walk_in_customer', [], 'en'));
+        $response->assertSee('$18.00');
+        $response->assertSee('$75.00');
+        $response->assertSee('$36.00');
+        $response->assertSee('$129.00');
     }
 }

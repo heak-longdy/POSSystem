@@ -432,6 +432,19 @@
             transform: translateY(-1px);
         }
 
+        .bulk-consolidated-dropdown-menu {
+            min-width: 320px;
+        }
+
+        .bulk-consolidated-dropdown-menu .bulk-slip-dropdown-item:hover {
+            background: #f0f9ff !important;
+            color: #0369a1 !important;
+        }
+
+        .bulk-consolidated-dropdown-menu .bulk-slip-dropdown-item i {
+            color: #0284c7 !important;
+        }
+
         .btn-clear-selection {
             background: rgba(239, 68, 68, 0.15);
             color: #f87171;
@@ -757,9 +770,28 @@
                     <i class="bx bx-file"></i> {{ __('order_bulk_print.selection.print_delivery_slips_v1') }}
                 </button> -->
 
-                <button type="button" class="btn-bulk-action btn-print-consolidated" @click="submitPrint('consolidated')">
-                    <i class="bx bx-layer"></i> {{ __('order_bulk_print.selection.consolidated_product_quantity') }}
-                </button>
+                <div class="bulk-slip-dropdown bulk-consolidated-dropdown" @click.outside="openConsolidatedDropdown = false" @keydown.escape.window="openConsolidatedDropdown = false">
+                    <button type="button"
+                            class="btn-bulk-action btn-print-consolidated"
+                            @click="openConsolidatedDropdown = !openConsolidatedDropdown"
+                            :aria-expanded="openConsolidatedDropdown.toString()"
+                            aria-haspopup="true">
+                        <i class="bx bx-layer"></i>
+                        <span>{{ __('order_bulk_print.selection.consolidated_product_quantity') }}</span>
+                        <i class="bx bx-chevron-down bulk-slip-chevron" :class="{ 'is-open': openConsolidatedDropdown }"></i>
+                    </button>
+
+                    <div class="bulk-slip-dropdown-menu bulk-consolidated-dropdown-menu" x-show="openConsolidatedDropdown" x-transition.opacity.duration.150ms style="display: none;" role="menu">
+                        <button type="button" class="bulk-slip-dropdown-item" role="menuitem" @click="openConsolidatedDropdown = false; submitPrint('consolidated')">
+                            <i class="bx bx-layer"></i>
+                            <span>{{ __('order_bulk_print.selection.consolidated_product_quantity_v1') }}</span>
+                        </button>
+                        <button type="button" class="bulk-slip-dropdown-item" role="menuitem" @click="openConsolidatedDropdown = false; submitPrint('consolidated_v2')">
+                            <i class="bx bx-layer"></i>
+                            <span>{{ __('order_bulk_print.selection.consolidated_product_quantity_v2') }}</span>
+                        </button>
+                    </div>
+                </div>
 
                 <button type="button" class="btn-bulk-action btn-clear-selection" @click="clearSelection()">
                     <i class="bx bx-x"></i> {{ __('order_bulk_print.selection.clear') }}
@@ -885,6 +917,7 @@
                 maxDetailRows: {{ (int) $maxDetailRows }},
                 selectedLanguage: '{{ app()->getLocale() === 'km' ? 'km' : 'en' }}',
                 openSlipDropdown: false,
+                openConsolidatedDropdown: false,
                 isLoadingMatching: false,
                 filterValues: {
                     shop_id: @js((string) request('shop_id', '')),
@@ -1168,6 +1201,9 @@
                     } else if (docType === 'delivery_slip_v2') {
                         titlePrefix = '{{ __('order_bulk_print.preview.title_delivery_slip_v2') }}';
                         iconClass = 'bx bx-file';
+                    } else if (docType === 'consolidated_v2') {
+                        titlePrefix = '{{ __('order_bulk_print.preview.title_consolidated_v2') }}';
+                        iconClass = 'bx bx-layer';
                     } else {
                         titlePrefix = '{{ __('order_bulk_print.preview.title_consolidated') }}';
                         iconClass = 'bx bx-layer';
