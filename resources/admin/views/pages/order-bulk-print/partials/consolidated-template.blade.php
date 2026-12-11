@@ -138,17 +138,12 @@
 
     .load-report-table td.col-art-name {
         text-align: left !important;
-        width: 62% !important;
+        width: 74% !important;
     }
 
     .load-report-table td.col-units {
         text-align: center !important;
         font-weight: 500 !important;
-        width: 12% !important;
-    }
-
-    .load-report-table td.col-subunits {
-        text-align: center !important;
         width: 12% !important;
     }
 
@@ -178,10 +173,6 @@
     .load-delivered-qty {
         width: 12% !important;
         text-align: center !important;
-    }
-
-    .load-delivered-spacer {
-        width: 12% !important;
     }
 
     /* Footer Checklist & Signatures */
@@ -318,9 +309,8 @@
                 <thead>
                     <tr>
                         <th style="width: 14%;">Article No.</th>
-                        <th style="width: 62%;">Article Name</th>
+                        <th style="width: 74%;">Article Name</th>
                         <th style="width: 12%;">Units</th>
-                        <th style="width: 12%;">Subunits</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -329,11 +319,10 @@
                             <td class="col-art-no">{{ $prod['product_code'] ?: 'N/A' }}</td>
                             <td class="col-art-name">{{ $prod['product_name'] ?: 'N/A' }}</td>
                             <td class="col-units">{{ \App\Models\OrderDetail::formatQuantity($prod['total_qty']) }}</td>
-                            <td class="col-subunits">0</td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="4" class="col-empty">
+                            <td colspan="3" class="col-empty">
                                 {{ __('order_bulk_print.preview.no_products_found') }}
                             </td>
                         </tr>
@@ -346,7 +335,6 @@
         <div class="load-delivered-bar">
             <span class="load-delivered-lbl">Total for Delivered Articles :</span>
             <span class="load-delivered-qty">{{ \App\Models\OrderDetail::formatQuantity($overallQuantity) }}</span>
-            <span class="load-delivered-spacer"></span>
         </div>
 
         <!-- Bottom Signatures and Checklist (Exact match to reference photo) -->
