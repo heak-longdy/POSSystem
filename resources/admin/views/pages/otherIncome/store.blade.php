@@ -12,6 +12,9 @@
             </div>
             {{ csrf_field() }}
             <div class="form-body">
+                @if ($data?->isSystemLinked())
+                    <div class="alert alert-info" role="status">{{ __('other_income.message.system_linked_edit_hint') }}</div>
+                @endif
 
                 {{-- Row 1: Category & Supplier --}}
                 <div class="row-2">
@@ -85,7 +88,7 @@
                     <div class="form-row">
                         <label>{{ __('other_income.form.shop') }}</label>
                         <div class="select2Group">
-                            <select name="shop_id" id="shop_id" class="SelectField select2">
+                            <select name="shop_id" id="shop_id" class="SelectField select2" {{ $data?->isSystemLinked() ? 'disabled' : '' }}>
                                 <option value="">{{ __('other_income.all_shops') }}</option>
                                 @foreach ($shops as $shop)
                                     <option value="{{ $shop->id }}" {!! (request('id') && $data?->shop_id == $shop->id) || old('shop_id') == $shop->id ? 'selected' : '' !!}>
@@ -93,6 +96,9 @@
                                     </option>
                                 @endforeach
                             </select>
+                            @if ($data?->isSystemLinked())
+                                <input type="hidden" name="shop_id" value="{{ $data->shop_id }}">
+                            @endif
                         </div>
                         @error('shop_id')
                             <label class="error">{{ $message }}</label>
@@ -101,19 +107,32 @@
                 </div>
 
                 {{-- Row 4: Payment Method --}}
-                @if (!request('id'))
+                @if (!request('id') || ($data?->isSystemLinked() ?? false))
                     <div class="row-1">
                         <div class="form-row">
                             <label>{{ __('other_income.form.payment_method') }}</label>
                             <select name="payment_method" id="payment_method" class="select2">
-                                <option value="Cash" {{ old('payment_method', 'Cash') === 'Cash' ? 'selected' : '' }}>{{ __('other_income.payment_methods.cash') }}</option>
-                                <option value="Bank Transfer" {{ old('payment_method') === 'Bank Transfer' ? 'selected' : '' }}>{{ __('other_income.payment_methods.bank_transfer') }}</option>
-                                <option value="ABA Pay" {{ old('payment_method') === 'ABA Pay' ? 'selected' : '' }}>{{ __('other_income.payment_methods.aba') }}</option>
-                                <option value="Cheque" {{ old('payment_method') === 'Cheque' ? 'selected' : '' }}>{{ __('other_income.payment_methods.cheque') }}</option>
-                                <option value="Credit Note" {{ old('payment_method') === 'Credit Note' ? 'selected' : '' }}>{{ __('other_income.payment_methods.credit_note') }}</option>
-                                <option value="Other" {{ old('payment_method') === 'Other' ? 'selected' : '' }}>{{ __('other_income.payment_methods.other') }}</option>
+                                <option value="Cash" {{ old('payment_method', $linkedPayment?->payment_method ?? 'Cash') === 'Cash' ? 'selected' : '' }}>{{ __('other_income.payment_methods.cash') }}</option>
+                                <option value="Bank Transfer" {{ old('payment_method', $linkedPayment?->payment_method) === 'Bank Transfer' ? 'selected' : '' }}>{{ __('other_income.payment_methods.bank_transfer') }}</option>
+                                <option value="ABA Pay" {{ old('payment_method', $linkedPayment?->payment_method) === 'ABA Pay' ? 'selected' : '' }}>{{ __('other_income.payment_methods.aba') }}</option>
+                                <option value="Cheque" {{ old('payment_method', $linkedPayment?->payment_method) === 'Cheque' ? 'selected' : '' }}>{{ __('other_income.payment_methods.cheque') }}</option>
+                                <option value="Credit Note" {{ old('payment_method', $linkedPayment?->payment_method) === 'Credit Note' ? 'selected' : '' }}>{{ __('other_income.payment_methods.credit_note') }}</option>
+                                <option value="Other" {{ old('payment_method', $linkedPayment?->payment_method) === 'Other' ? 'selected' : '' }}>{{ __('other_income.payment_methods.other') }}</option>
                             </select>
                             @error('payment_method')
+                                <label class="error">{{ $message }}</label>
+                            @enderror
+                        </div>
+                    </div>
+                @endif
+
+                @if ($data?->isSystemLinked())
+                    <div class="row-1">
+                        <div class="form-row iconInput">
+                            <label>{{ __('other_income.form.reference_no') }}</label>
+                            <input type="text" name="reference_no" value="{{ old('reference_no', $data->reference_no) }}" maxlength="100">
+                            <i class="bx bx-receipt"></i>
+                            @error('reference_no')
                                 <label class="error">{{ $message }}</label>
                             @enderror
                         </div>
@@ -134,13 +153,16 @@
                 <div class="row-2">
                     <div class="form-row">
                         <label>@lang('global.form.status.label') <span>*</span></label>
-                        <select name="status" id="status">
+                        <select name="status" id="status" {{ $data?->isSystemLinked() ? 'disabled' : '' }}>
                             @foreach (config('dummy.status') as $key => $item)
                                 <option value="{{ $key }}" {!! (request('id') && $data?->status == $key) || old('status', 1) == $key ? 'selected' : '' !!}>
                                     {{ $key == 1 ? __('global.form.status.active') : __('global.form.status.disable') }}
                                 </option>
                             @endforeach
                         </select>
+                        @if ($data?->isSystemLinked())
+                            <input type="hidden" name="status" value="{{ $data->status }}">
+                        @endif
                         @error('status')
                             <label class="error">{{ $message }}</label>
                         @enderror

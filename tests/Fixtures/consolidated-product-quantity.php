@@ -15,8 +15,11 @@ $source = file_get_contents('resources/admin/views/pages/report/consolidatedProd
 $source = preg_replace('/^@(extends|section|stop).*$/m', '', $source);
 $source = preg_replace("/^\s*@include\('admin::shared.header'.*$/m", '', $source);
 $rows = collect([(object) ['product_id' => 1, 'product_code' => 'P001', 'product_name' => 'Tea & ទឹកតែ',
-    'category_name' => 'Drinks', 'uom_name' => 'Box', 'order_count' => 2, 'total_quantity' => 12, 'total_amount' => 1234.56]]);
-$summary = (object) ['product_count' => 1, 'order_count' => 2, 'shop_count' => 2, 'total_quantity' => 12, 'total_amount' => 1234.56];
+    'category_name' => 'Drinks', 'uom_name' => 'Box', 'order_count' => 2, 'total_quantity' => 12,
+    'total_amount' => 1234.56, 'total_income_amount' => 456.78, 'total_paid_amount' => 100.00,
+    'outstanding_balance' => 356.78, 'payment_status' => 'partial', 'settlement_id' => 1]]);
+$summary = (object) ['product_count' => 1, 'order_count' => 2, 'shop_count' => 2, 'total_quantity' => 12,
+    'total_amount' => 1234.56, 'total_income_amount' => 456.78, 'total_paid_amount' => 100.00, 'outstanding_balance' => 356.78];
 foreach (['en', 'km'] as $locale) {
     $app->setLocale($locale);
     $data = [
@@ -27,6 +30,7 @@ foreach (['en', 'km'] as $locale) {
         'shops' => collect([(object) ['id' => 1, 'name' => 'Central'], (object) ['id' => 2, 'name' => 'Branch']]),
         'categories' => collect([(object) ['id' => 1, 'name' => 'Drinks']]),
         'products' => collect([(object) ['id' => 1, 'name' => 'Tea & ទឹកតែ']]),
+        'suppliers' => collect([(object) ['id' => 1, 'name' => 'Supplier One']]),
         'errors' => new Illuminate\Support\ViewErrorBag(),
     ];
     file_put_contents($argv[1] . '/' . $locale . '.html', Illuminate\Support\Facades\Blade::render($source, $data));

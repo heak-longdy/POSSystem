@@ -3,64 +3,93 @@
 namespace App\Http\Controllers\Admin\Report;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\Report\StoreConsolidatedProductIncomePaymentRequest;
 use App\Models\Category;
+use App\Models\ConsolidatedProductIncomePayment;
+use App\Models\ConsolidatedProductIncomeSettlement;
 use App\Models\Order;
 use App\Models\OrderDetail;
 use App\Models\Product;
 use App\Models\Shop;
+use App\Models\Supplier;
+use App\Services\ConsolidatedProductIncomePaymentService;
 use App\Services\OrderPricing;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 
 class ConsolidatedProductQuantityReportController extends Controller
 {
     private $routeName = 'report-consolidated-product-quantity';
 
-    public function __construct()
-    {
+    public function __construct(
+        protected ConsolidatedProductIncomePaymentService $paymentService
+    ) {
         $this->middleware('permission:report-consolidated-product-quantity-view');
+        $this->middleware('permission:report-consolidated-product-quantity-payment')
+            ->only(['storePayment', 'deletePayment']);
     }
 
     public function index(Request $request)
     {
         $filters = $this->filters($request);
-        $query = $this->filteredQuery($filters);
-        $amounts = $this->totalAmounts(clone $query);
+        [$query, $amounts, $authoritativeIncomeCents, $summarySettlement] = $this->prepareReportQuery($filters);
         $rows = $this->groupedQuery(clone $query)->paginate(50)->withQueryString();
         $rows->getCollection()->each(function ($row) use ($amounts) {
             $row->total_amount = ($amounts['sales'][$row->product_id] ?? 0) / 100;
             $row->total_income_amount = ($amounts['income'][$row->product_id] ?? 0) / 100;
         });
+        $this->paymentService->attachSettlementMetrics(
+            $rows->getCollection(),
+            $filters['from_date'],
+            $filters['to_date'],
+            !empty($filters['shop_id']) ? (int) $filters['shop_id'] : null,
+            $authoritativeIncomeCents
+        );
+
         $summary = $this->summary(clone $query);
         $summary->total_amount = array_sum($amounts['sales']) / 100;
         $summary->total_income_amount = array_sum($amounts['income']) / 100;
+        $summary->total_paid_amount = $summarySettlement['total_paid_amount'];
+        $summary->outstanding_balance = $summarySettlement['outstanding_balance'];
 
         return view('admin::pages.report.consolidatedProductQuantity.index', [
-            'routeName' => $this->routeName,
-            'filters' => $filters,
-            'summary' => $summary,
-            'rows' => $rows,
-            'shops' => Shop::orderBy('name')->get(['id', 'name']),
+            'routeName'  => $this->routeName,
+            'filters'    => $filters,
+            'summary'    => $summary,
+            'rows'       => $rows,
+            'shops'      => Shop::orderBy('name')->get(['id', 'name']),
             'categories' => Category::orderBy('name')->get(['id', 'name']),
-            'products' => Product::withTrashed()->orderBy('name')->get(['id', 'name', 'code']),
+            'products'   => Product::withTrashed()->orderBy('name')->get(['id', 'name', 'code']),
+            'suppliers'  => Schema::hasTable('suppliers') ? Supplier::where('status', 1)->orderBy('name')->get(['id', 'name']) : collect(),
         ]);
     }
 
     public function report(Request $request)
     {
         $filters = $this->filters($request);
-        $query = $this->filteredQuery($filters);
-        $amounts = $this->totalAmounts(clone $query);
+        [$query, $amounts, $authoritativeIncomeCents, $summarySettlement] = $this->prepareReportQuery($filters);
         $rows = $this->groupedQuery(clone $query)->get()->each(function ($row) use ($amounts) {
             $row->total_amount = ($amounts['sales'][$row->product_id] ?? 0) / 100;
             $row->total_income_amount = ($amounts['income'][$row->product_id] ?? 0) / 100;
         });
+        $this->paymentService->attachSettlementMetrics(
+            $rows,
+            $filters['from_date'],
+            $filters['to_date'],
+            !empty($filters['shop_id']) ? (int) $filters['shop_id'] : null,
+            $authoritativeIncomeCents
+        );
+
         $summary = $this->summary(clone $query);
         $summary->total_amount = array_sum($amounts['sales']) / 100;
         $summary->total_income_amount = array_sum($amounts['income']) / 100;
+        $summary->total_paid_amount = $summarySettlement['total_paid_amount'];
+        $summary->outstanding_balance = $summarySettlement['outstanding_balance'];
 
         return response()->json([
             'grouping' => 'product',
@@ -107,6 +136,135 @@ class ConsolidatedProductQuantityReportController extends Controller
         ]);
     }
 
+    public function storePayment(StoreConsolidatedProductIncomePaymentRequest $request)
+    {
+        try {
+            $receiptFile = $request->hasFile('receipt') ? $request->file('receipt') : null;
+            $result = $this->paymentService->recordPayment($request->validated(), $receiptFile);
+
+            return response()->json([
+                'status'     => 'success',
+                'message'    => __('consolidated_product_quantity.payment.success'),
+                'idempotent' => $result['idempotent'],
+                'payment'    => $result['payment'],
+                'settlement' => $result['settlement'],
+            ]);
+        } catch (ConflictHttpException $e) {
+            return response()->json([
+                'status'  => 'error',
+                'message' => $e->getMessage(),
+            ], 409);
+        } catch (ValidationException $e) {
+            return response()->json([
+                'status'  => 'error',
+                'message' => collect($e->errors())->flatten()->first() ?: $e->getMessage(),
+                'errors'  => $e->errors(),
+            ], 422);
+        }
+    }
+
+    public function paymentHistory(Request $request)
+    {
+        $validated = $request->validate([
+            'product_id' => ['required', 'integer', 'min:1'],
+            'from_date'  => ['required', 'date_format:Y-m-d'],
+            'to_date'    => ['required', 'date_format:Y-m-d', 'after_or_equal:from_date'],
+            'shop_id'    => ['nullable', 'integer', 'min:1'],
+        ]);
+
+        $history = $this->paymentService->getPaymentHistory(
+            (int) $validated['product_id'],
+            $validated['from_date'],
+            $validated['to_date'],
+            !empty($validated['shop_id']) ? (int) $validated['shop_id'] : null
+        );
+
+        return response()->json([
+            'status'     => 'success',
+            'settlement' => $history['settlement'],
+            'payments'   => $history['payments'],
+        ]);
+    }
+
+    public function deletePayment(Request $request, int $paymentId)
+    {
+        $payment = ConsolidatedProductIncomePayment::findOrFail($paymentId);
+        $settlement = $this->paymentService->deletePayment($payment);
+
+        return response()->json([
+            'status'     => 'success',
+            'message'    => __('consolidated_product_quantity.payment.deleted'),
+            'settlement' => $settlement,
+        ]);
+    }
+
+    private function prepareReportQuery(array $filters): array
+    {
+        $query = $this->filteredQuery($filters);
+        $amounts = $this->totalAmounts(clone $query);
+        $shopId = !empty($filters['shop_id']) ? (int) $filters['shop_id'] : null;
+
+        $authoritativeIncomeCents = $filters['search'] !== ''
+            ? $this->paymentService->authoritativeIncomeCentsByProduct(
+                $filters['from_date'],
+                $filters['to_date'],
+                $shopId,
+                !empty($filters['category_id']) ? (int) $filters['category_id'] : null,
+                !empty($filters['product_id']) ? (int) $filters['product_id'] : null
+            )
+            : $amounts['income'];
+
+        $allProductStubs = [];
+        foreach (array_keys($amounts['income']) as $productId) {
+            $allProductStubs[] = (object) [
+                'product_id'          => (int) $productId,
+                'total_income_amount' => ($amounts['income'][$productId] ?? 0) / 100,
+            ];
+        }
+
+        $summarySettlement = $this->paymentService->attachSettlementMetrics(
+            $allProductStubs,
+            $filters['from_date'],
+            $filters['to_date'],
+            $shopId,
+            $authoritativeIncomeCents
+        );
+
+        $statusFilter = $filters['payment_status'] ?? '';
+        if ($statusFilter !== '' && $statusFilter !== 'all') {
+            $matchingIds = [];
+            $filteredSales = [];
+            $filteredIncome = [];
+            $filteredPaidCents = 0;
+            $filteredOutstandingCents = 0;
+
+            foreach ($allProductStubs as $stub) {
+                if ($stub->payment_status === $statusFilter) {
+                    $pid = $stub->product_id;
+                    $matchingIds[] = $pid;
+                    $filteredSales[$pid] = $amounts['sales'][$pid] ?? 0;
+                    $filteredIncome[$pid] = $amounts['income'][$pid] ?? 0;
+                    $filteredPaidCents += (int) round($stub->total_paid_amount * 100);
+                    $filteredOutstandingCents += (int) round($stub->outstanding_balance * 100);
+                }
+            }
+
+            if (empty($matchingIds)) {
+                $query->whereRaw('1 = 0');
+            } else {
+                $query->whereIn('detail.product_id', $matchingIds);
+            }
+
+            $amounts = ['sales' => $filteredSales, 'income' => $filteredIncome];
+            $summarySettlement = [
+                'total_paid_amount'   => $filteredPaidCents / 100,
+                'outstanding_balance' => $filteredOutstandingCents / 100,
+            ];
+        }
+
+        return [$query, $amounts, $authoritativeIncomeCents, $summarySettlement];
+    }
+
     private function filters(Request $request): array
     {
         $filters = $request->validate([
@@ -115,6 +273,7 @@ class ConsolidatedProductQuantityReportController extends Controller
             'shop_id' => ['nullable', 'integer', 'min:1'],
             'category_id' => ['nullable', 'integer', 'min:1'],
             'product_id' => ['nullable', 'integer', 'min:1'],
+            'payment_status' => ['nullable', 'in:all,unpaid,partial,paid'],
             'search' => ['nullable', 'string', 'max:255'],
         ]);
 
@@ -123,6 +282,10 @@ class ConsolidatedProductQuantityReportController extends Controller
         $hasDates = !empty($filters['from_date']) || !empty($filters['to_date']);
         $filters['from_date'] = $filters['from_date'] ?? ($hasDates ? $now->copy()->startOfMonth() : $now)->format('Y-m-d');
         $filters['to_date'] = $filters['to_date'] ?? ($hasDates ? $now->copy()->endOfMonth() : $now)->format('Y-m-d');
+        $filters['payment_status'] = $filters['payment_status'] ?? '';
+        if ($filters['payment_status'] === 'all') {
+            $filters['payment_status'] = '';
+        }
         $filters['search'] = trim($filters['search'] ?? '');
         Validator::make($filters, ['to_date' => 'after_or_equal:from_date'])->validate();
 

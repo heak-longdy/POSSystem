@@ -11,6 +11,7 @@
         .consolidated-product-report .filter-date-input input { padding-right: 36px; }
         .consolidated-product-report .filter-date-input .bx-calendar { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-size: 18px; color: #64748b; pointer-events: none; }
         #ui-datepicker-div.consolidated-product-datepicker { z-index: 9999 !important; }
+        #ui-datepicker-div.consolidated-product-payment-datepicker { z-index: 10050 !important; }
 
         .consolidated-product-report .filter-form-grid {
             display: flex;
@@ -233,6 +234,227 @@
             justify-content: flex-end;
             align-items: center;
             gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .cpq-actions-group {
+            display: inline-flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .consolidated-product-report .btn-action-pay {
+            background: #ecfdf5 !important;
+            border: 1px solid #86efac !important;
+            color: #047857 !important;
+        }
+
+        .consolidated-product-report .btn-action-pay:hover {
+            background: #059669 !important;
+            border-color: #059669 !important;
+            color: #ffffff !important;
+        }
+
+        .consolidated-product-report .btn-action-history {
+            background: #eff6ff !important;
+            border: 1px solid #bfdbfe !important;
+            color: #1d4ed8 !important;
+        }
+
+        .consolidated-product-report .btn-action-history:hover {
+            background: #2563eb !important;
+            border-color: #2563eb !important;
+            color: #ffffff !important;
+        }
+
+        .consolidated-product-report .status-badge.unpaid {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .cpq-payment-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 14px;
+        }
+
+        .cpq-payment-field label {
+            display: block;
+            font-size: 12px;
+            font-weight: 600;
+            color: #475569;
+            margin-bottom: 6px;
+        }
+
+        .cpq-payment-field label span.req {
+            color: #dc2626;
+        }
+
+        .cpq-payment-field .cpq-input,
+        .cpq-payment-field textarea.cpq-input {
+            width: 100%;
+            border: 1px solid #cbd5e1;
+            border-radius: 7px;
+            padding: 0 12px;
+            font-size: 12.5px;
+            font-weight: 500;
+            color: #0f172a;
+            background: #ffffff;
+            outline: none;
+            box-sizing: border-box;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .cpq-payment-field input.cpq-input {
+            height: 43px;
+        }
+
+        .cpq-payment-field textarea.cpq-input {
+            padding: 10px 12px;
+            resize: vertical;
+        }
+
+        .cpq-payment-field .cpq-input:focus {
+            border-color: #2563eb;
+            box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12);
+        }
+
+        .cpq-payment-field .select2Group {
+            position: relative;
+            width: 100%;
+        }
+
+        .cpq-payment-field .select2Group .select2.select2-container {
+            width: 100% !important;
+        }
+
+        .cpq-payment-field .select2Group .select2-container .select2-selection--single {
+            height: 43px !important;
+            border-radius: 7px !important;
+            border: 1px solid #cbd5e1 !important;
+            background-color: #ffffff !important;
+            display: flex !important;
+            align-items: center !important;
+            padding: 0 10px !important;
+            box-shadow: none !important;
+        }
+
+        .cpq-payment-field .select2Group .select2-container--open .select2-selection--single,
+        .cpq-payment-field .select2Group .select2-container--focus .select2-selection--single {
+            border-color: #2563eb !important;
+            box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12) !important;
+        }
+
+        .cpq-payment-field .select2Group .select2-container--default .select2-selection--single .select2-selection__rendered {
+            color: #334155 !important;
+            font-size: 12.5px !important;
+            font-weight: 500 !important;
+            padding-left: 0 !important;
+            padding-right: 28px !important;
+        }
+
+        .cpq-payment-field .select2Group .select2-container--default .select2-selection--single .select2-selection__arrow {
+            height: 100% !important;
+            top: 0 !important;
+            right: 8px !important;
+        }
+
+        .cpq-payment-field .select2Group .select2Reset {
+            position: absolute !important;
+            top: 50% !important;
+            right: 26px !important;
+            transform: translateY(-50%) !important;
+            cursor: pointer !important;
+            z-index: 2 !important;
+            display: flex !important;
+            align-items: center !important;
+        }
+
+        .cpq-payment-field .select2Group .select2Reset[style*="display: none"],
+        .cpq-payment-field .select2Group .select2Reset[style*="display:none"] {
+            display: none !important;
+        }
+
+        .cpq-payment-field .select2Group .select2Reset svg {
+            fill: #94a3b8 !important;
+            width: 18px !important;
+            height: 18px !important;
+        }
+
+        .cpq-payment-field .select2Group .select2Reset:hover svg {
+            fill: #ef4444 !important;
+        }
+
+        .cpq-btn-partial {
+            height: 40px;
+            padding: 0 16px;
+            border-radius: 7px;
+            border: 1px solid #d97706;
+            background: #f59e0b;
+            color: #ffffff;
+            font-size: 13px;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+        }
+
+        .cpq-btn-partial:hover:not(:disabled) {
+            background: #d97706;
+        }
+
+        .cpq-btn-full {
+            height: 40px;
+            padding: 0 16px;
+            border-radius: 7px;
+            border: 1px solid #047857;
+            background: #059669;
+            color: #ffffff;
+            font-size: 13px;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+        }
+
+        .cpq-btn-full:hover:not(:disabled) {
+            background: #047857;
+        }
+
+        .cpq-btn-partial:disabled,
+        .cpq-btn-full:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .cpq-alert-warning {
+            background: #fffbeb;
+            border: 1px solid #fde68a;
+            color: #92400e;
+            padding: 10px 14px;
+            border-radius: 8px;
+            font-size: 12.5px;
+            margin-bottom: 14px;
+        }
+
+        .cpq-alert-error {
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            color: #b91c1c;
+            padding: 10px 14px;
+            border-radius: 8px;
+            font-size: 12.5px;
+            margin-bottom: 14px;
+        }
+
+        @media (max-width: 640px) {
+            .cpq-payment-grid {
+                grid-template-columns: 1fr;
+            }
         }
     </style>
     @include('admin::shared.header', ['header_name' => __('consolidated_product_quantity.title')])
@@ -316,6 +538,20 @@
                                 </div>
                             </div>
                         @endforeach
+                        <div class="filter-field-wrap" x-id="['cpq-payment_status']">
+                            <label :for="$id('cpq-payment_status')">{{ __('consolidated_product_quantity.payment_status_label') }}</label>
+                            <div class="select2Group">
+                                <select name="payment_status" :id="$id('cpq-payment_status')" class="SelectField filter-select select2">
+                                    <option value="">{{ __('consolidated_product_quantity.all_payment_statuses') }}</option>
+                                    @foreach (['unpaid' => 'status_unpaid', 'partial' => 'status_partial', 'paid' => 'status_paid'] as $statusValue => $statusKey)
+                                        <option value="{{ $statusValue }}" @selected(($filters['payment_status'] ?? '') === $statusValue)>{{ __('consolidated_product_quantity.' . $statusKey) }}</option>
+                                    @endforeach
+                                </select>
+                                <div class="select2Reset" x-show="filterValues.payment_status" @click.stop="resetFilter('payment_status')" @keydown.enter.prevent="resetFilter('payment_status')" role="button" tabindex="0" aria-label="{{ __('global.button.reset') }}" style="display: none;">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path d="m16.192 6.344-4.243 4.242-4.242-4.242-1.414 1.414L10.535 12l-4.242 4.242 1.414 1.414 4.242-4.242 4.243 4.242 1.414-1.414L13.364 12l4.242-4.242z"></path></svg>
+                                </div>
+                            </div>
+                        </div>
                         <div class="filter-field-wrap" x-id="['cpq-search']">
                             <label :for="$id('cpq-search')">{{ __('consolidated_product_quantity.search') }}</label>
                             <input type="text" :id="$id('cpq-search')" class="filter-input" name="search" value="{{ $filters['search'] }}" placeholder="{{ __('consolidated_product_quantity.search_placeholder') }}">
@@ -331,9 +567,26 @@
                 @foreach (['product_count' => ['bx-package', 'indigo'], 'order_count' => ['bx-receipt', 'primary'], 'total_quantity' => ['bx-bar-chart-alt-2', 'success'], 'shop_count' => ['bx-store', 'warning']] as $key => [$icon, $color])
                     <div class="kpi-card"><div class="kpi-icon-wrap {{ $color }}"><i class="bx {{ $icon }}"></i></div><div class="kpi-info">
                         <div class="kpi-title">{{ __('consolidated_product_quantity.' . $key) }}</div>
-                        <div class="kpi-value">{{ number_format($summary->$key) }}</div>
+                        <div class="kpi-value">{{ number_format($summary->$key ?? 0) }}</div>
                     </div></div>
                 @endforeach
+                @php
+                    $summaryIncome = (float) ($summary->total_income_amount ?? 0);
+                    $summaryPaid = (float) ($summary->total_paid_amount ?? 0);
+                    $summaryOutstanding = (float) ($summary->outstanding_balance ?? 0);
+                @endphp
+                <div class="kpi-card"><div class="kpi-icon-wrap primary"><i class="bx bx-dollar-circle"></i></div><div class="kpi-info">
+                    <div class="kpi-title">{{ __('consolidated_product_quantity.total_income_amount') }}</div>
+                    <div class="kpi-value text-primary">{{ $summaryIncome < 0 ? '-$' . number_format(abs($summaryIncome), 2) : '$' . number_format($summaryIncome, 2) }}</div>
+                </div></div>
+                <div class="kpi-card"><div class="kpi-icon-wrap success"><i class="bx bx-check-circle"></i></div><div class="kpi-info">
+                    <div class="kpi-title">{{ __('consolidated_product_quantity.total_paid_amount') }}</div>
+                    <div class="kpi-value text-success">${{ number_format($summaryPaid, 2) }}</div>
+                </div></div>
+                <div class="kpi-card"><div class="kpi-icon-wrap danger"><i class="bx bx-time-five"></i></div><div class="kpi-info">
+                    <div class="kpi-title">{{ __('consolidated_product_quantity.outstanding_balance') }}</div>
+                    <div class="kpi-value {{ $summaryOutstanding > 0 ? 'text-danger' : '' }}">${{ number_format($summaryOutstanding, 2) }}</div>
+                </div></div>
             </div>
             <p class="report-description">{{ __('consolidated_product_quantity.description') }}</p>
             <div class="report-table-card">
@@ -345,13 +598,36 @@
                     <table class="report-data-table">
                         <thead><tr>
                             <th scope="col" class="text-center">{{ __('global.table.no') }}</th>
-                            @foreach (['product_code', 'product_name', 'category_name', 'uom_name', 'order_count', 'total_quantity', 'total_amount', 'total_income_amount'] as $key)
-                                <th scope="col" class="{{ in_array($key, ['order_count', 'total_quantity', 'total_amount', 'total_income_amount']) ? 'text-right' : '' }}">{{ __('consolidated_product_quantity.' . $key) }}</th>
+                            @foreach (['product_code', 'product_name', 'category_name', 'uom_name', 'order_count', 'total_quantity', 'total_amount', 'total_income_amount', 'total_paid_amount', 'outstanding_balance'] as $key)
+                                <th scope="col" class="{{ in_array($key, ['order_count', 'total_quantity', 'total_amount', 'total_income_amount', 'total_paid_amount', 'outstanding_balance']) ? 'text-right' : '' }}">{{ __('consolidated_product_quantity.' . $key) }}</th>
                             @endforeach
+                            <th scope="col" class="text-center">{{ __('consolidated_product_quantity.payment_status_label') }}</th>
                             <th scope="col" class="text-center d-print-none">{{ __('consolidated_product_quantity.actions') }}</th>
                         </tr></thead>
                         <tbody>
                             @forelse ($rows as $row)
+                                @php
+                                    $rowIncome = (float) ($row->total_income_amount ?? 0);
+                                    $rowPaid = (float) ($row->total_paid_amount ?? 0);
+                                    $rowOutstanding = (float) ($row->outstanding_balance ?? max(0, $rowIncome - $rowPaid));
+                                    $rowStatus = $row->payment_status ?? ($rowPaid <= 0 ? 'unpaid' : ($rowOutstanding <= 0 && $rowIncome > 0 ? 'paid' : 'partial'));
+                                    $rowStatusLabel = match ($rowStatus) {
+                                        'paid' => __('consolidated_product_quantity.status_paid'),
+                                        'partial' => __('consolidated_product_quantity.status_partial'),
+                                        default => __('consolidated_product_quantity.status_unpaid'),
+                                    };
+                                    $overlapScope = $row->overlapping_settlement ?? null;
+                                    $rowPayload = [
+                                        'product_id' => $row->product_id,
+                                        'product_code' => $row->product_code ?: '—',
+                                        'product_name' => $row->product_name ?: __('consolidated_product_quantity.unknown_product', ['id' => $row->product_id]),
+                                        'total_income_amount' => $rowIncome,
+                                        'total_paid_amount' => $rowPaid,
+                                        'outstanding_balance' => $rowOutstanding,
+                                        'payment_status' => $rowStatus,
+                                        'overlapping_settlement' => $overlapScope,
+                                    ];
+                                @endphp
                                 <tr>
                                     <td class="text-center">{{ $rows->firstItem() + $loop->index }}</td>
                                     <td>{{ $row->product_code ?: '—' }}</td>
@@ -361,19 +637,46 @@
                                     <td class="text-right">{{ number_format($row->order_count) }}</td>
                                     <td class="text-right font-weight-bold">{{ number_format($row->total_quantity) }}</td>
                                     <td class="text-right font-weight-bold">${{ number_format($row->total_amount, 2) }}</td>
-                                    <td class="text-right font-weight-bold">{{ $row->total_income_amount < 0 ? '-$' . number_format(abs($row->total_income_amount), 2) : '$' . number_format($row->total_income_amount, 2) }}</td>
+                                    <td class="text-right font-weight-bold">{{ $rowIncome < 0 ? '-$' . number_format(abs($rowIncome), 2) : '$' . number_format($rowIncome, 2) }}</td>
+                                    <td class="text-right font-weight-bold text-success">${{ number_format($rowPaid, 2) }}</td>
+                                    <td class="text-right font-weight-bold {{ $rowOutstanding > 0 ? 'text-danger' : 'text-muted' }}">${{ number_format($rowOutstanding, 2) }}</td>
+                                    <td class="text-center">
+                                        <span class="status-badge {{ $rowStatus }}">{{ $rowStatusLabel }}</span>
+                                    </td>
                                     <td class="text-center d-print-none">
-                                        <button type="button" class="btn-drilldown" @click="openDetailsModal({{ $row->product_id ?: 'null' }})">
-                                            <i class="bx bx-detail"></i>
-                                            <span>{{ __('consolidated_product_quantity.view_details') }}</span>
-                                        </button>
+                                        <div class="cpq-actions-group">
+                                            <button type="button" class="btn-drilldown" @click="openDetailsModal({{ $row->product_id ?: 'null' }})">
+                                                <i class="bx bx-detail"></i>
+                                                <span>{{ __('consolidated_product_quantity.view_details') }}</span>
+                                            </button>
+                                            @can('report-consolidated-product-quantity-payment')
+                                                @if ($rowOutstanding > 0)
+                                                    <button type="button" class="btn-drilldown btn-action-pay" @click='openPaymentModal(@json($rowPayload))'>
+                                                        <i class="bx bx-dollar-circle"></i>
+                                                        <span>{{ __('consolidated_product_quantity.payment.record_payment') }}</span>
+                                                    </button>
+                                                @endif
+                                            @endcan
+                                            @if ($rowPaid > 0 || !empty($row->settlement_id))
+                                                <button type="button" class="btn-drilldown btn-action-history" @click='openHistoryModal(@json($rowPayload))'>
+                                                    <i class="bx bx-history"></i>
+                                                    <span>{{ __('consolidated_product_quantity.payment.history') }}</span>
+                                                </button>
+                                            @endif
+                                            @if ($overlapScope)
+                                                <button type="button" class="btn-drilldown btn-action-history" @click='openHistoryModal(@json($rowPayload), @json($overlapScope))'>
+                                                    <i class="bx bx-history"></i>
+                                                    <span>{{ __('consolidated_product_quantity.payment.view_conflicting_history') }}</span>
+                                                </button>
+                                            @endif
+                                        </div>
                                     </td>
                                 </tr>
                             @empty
-                                <tr><td colspan="10"><div class="empty-placeholder"><i class="bx bx-package"></i><p>{{ __('consolidated_product_quantity.empty') }}</p></div></td></tr>
+                                <tr><td colspan="13"><div class="empty-placeholder"><i class="bx bx-package"></i><p>{{ __('consolidated_product_quantity.empty') }}</p></div></td></tr>
                             @endforelse
                         </tbody>
-                        <tfoot><tr><td colspan="5">{{ __('consolidated_product_quantity.total') }}</td><td class="text-right">{{ number_format($summary->order_count) }}</td><td class="text-right">{{ number_format($summary->total_quantity) }}</td><td class="text-right">${{ number_format($summary->total_amount, 2) }}</td><td class="text-right font-weight-bold">{{ $summary->total_income_amount < 0 ? '-$' . number_format(abs($summary->total_income_amount), 2) : '$' . number_format($summary->total_income_amount, 2) }}</td><td class="d-print-none"></td></tr></tfoot>
+                        <tfoot><tr><td colspan="5">{{ __('consolidated_product_quantity.total') }}</td><td class="text-right">{{ number_format($summary->order_count ?? 0) }}</td><td class="text-right">{{ number_format($summary->total_quantity ?? 0) }}</td><td class="text-right">${{ number_format($summary->total_amount ?? 0, 2) }}</td><td class="text-right font-weight-bold">{{ $summaryIncome < 0 ? '-$' . number_format(abs($summaryIncome), 2) : '$' . number_format($summaryIncome, 2) }}</td><td class="text-right font-weight-bold text-success">${{ number_format($summaryPaid, 2) }}</td><td class="text-right font-weight-bold {{ $summaryOutstanding > 0 ? 'text-danger' : 'text-muted' }}">${{ number_format($summaryOutstanding, 2) }}</td><td></td><td class="d-print-none"></td></tr></tfoot>
                     </table>
                 </div>
                 @include('admin::pages.report.customerRemaining.pagination', ['paginator' => $rows])
@@ -489,6 +792,269 @@
 
                     <div class="report-modal-footer">
                         <button type="button" class="btn btn-secondary btn-sm" @click="closeDetailsModal()">{{ __('global.button.close') }}</button>
+                    </div>
+                </div>
+            </div>
+        </template>
+
+        <!-- Record Supplier Payment Modal -->
+        <template x-if="showPaymentModal">
+            <div class="report-modal-backdrop" x-ref="paymentModalBackdrop" @click.self="closePaymentModal()">
+                <div class="report-modal-card" x-ref="paymentModalCard" style="max-width: 720px;">
+                    <div class="report-modal-header">
+                        <h3>
+                            <i class="bx bx-dollar-circle text-success"></i>
+                            <span>{{ __('consolidated_product_quantity.payment.modal_title') }}</span>
+                        </h3>
+                        <button type="button" class="btn-close-report-modal" @click="closePaymentModal()">&times;</button>
+                    </div>
+
+                    <div class="report-modal-body">
+                        <div class="modal-period-summary">
+                            <div class="modal-summary-box">
+                                <span>{{ __('consolidated_product_quantity.product_name') }}</span>
+                                <strong x-text="paymentModal.product_name || '—'"></strong>
+                            </div>
+                            <div class="modal-summary-box">
+                                <span>{{ __('consolidated_product_quantity.payment.period') }}</span>
+                                <strong x-text="paymentModal.from_date + ' → ' + paymentModal.to_date"></strong>
+                            </div>
+                            <div class="modal-summary-box">
+                                <span>{{ __('consolidated_product_quantity.total_income_amount') }}</span>
+                                <strong class="text-primary" x-text="'$' + Number(paymentModal.total_income_amount || 0).toFixed(2)"></strong>
+                            </div>
+                            <div class="modal-summary-box">
+                                <span>{{ __('consolidated_product_quantity.payment.already_paid') }}</span>
+                                <strong class="text-success" x-text="'$' + Number(paymentModal.total_paid_amount || 0).toFixed(2)"></strong>
+                            </div>
+                            <template x-if="paymentModal.overlapping_settlement">
+                                <div class="modal-summary-box">
+                                    <span>{{ __('consolidated_product_quantity.payment.overlapping_paid') }}</span>
+                                    <strong class="text-warning" x-text="'$' + Number(paymentModal.overlapping_settlement.paid_amount || 0).toFixed(2)"></strong>
+                                    <small x-text="paymentModal.overlapping_settlement.from_date + ' → ' + paymentModal.overlapping_settlement.to_date + ' · ' + paymentModal.overlapping_settlement.shop_name"></small>
+                                </div>
+                            </template>
+                            <div class="modal-summary-box">
+                                <span>{{ __('consolidated_product_quantity.outstanding_balance') }}</span>
+                                <strong class="text-danger" x-text="'$' + Number(paymentModal.outstanding_balance || 0).toFixed(2)"></strong>
+                            </div>
+                        </div>
+
+                        <template x-if="paymentModal.has_search">
+                            <div class="cpq-alert-warning" role="alert">
+                                <i class="bx bx-info-circle"></i>
+                                <span>{{ __('consolidated_product_quantity.payment.search_warning') }}</span>
+                            </div>
+                        </template>
+
+                        <template x-if="paymentError">
+                            <div class="cpq-alert-error" role="alert" x-text="paymentError"></div>
+                        </template>
+
+                        <div class="cpq-payment-grid">
+                            <div class="cpq-payment-field" style="grid-column: 1 / -1;" x-id="['cpq-pay-supplier']">
+                                <label :for="$id('cpq-pay-supplier')">
+                                    {{ __('consolidated_product_quantity.payment.supplier') }} <span class="req">*</span>
+                                </label>
+                                <div class="select2Group">
+                                    <select :id="$id('cpq-pay-supplier')" x-ref="paymentSupplierSelect" class="SelectField select2">
+                                        <option value="">{{ __('consolidated_product_quantity.payment.select_supplier') }}</option>
+                                        @foreach (($suppliers ?? collect()) as $supplier)
+                                            <option value="{{ $supplier->id }}">{{ $supplier->name }}</option>
+                                        @endforeach
+                                    </select>
+                                    <div class="select2Reset" x-show="paymentForm.supplier_id" @click.stop="resetPaymentSupplier()" role="button" tabindex="0" aria-label="{{ __('global.button.reset') }}" style="display: none;">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path d="m16.192 6.344-4.243 4.242-4.242-4.242-1.414 1.414L10.535 12l-4.242 4.242 1.414 1.414 4.242-4.242 4.243 4.242 1.414-1.414L13.364 12l4.242-4.242z"></path></svg>
+                                    </div>
+                                </div>
+                                <small style="display: block; margin-top: 4px; color: #64748b; font-size: 11.5px;">
+                                    {{ __('consolidated_product_quantity.payment.supplier_hint') }}
+                                </small>
+                            </div>
+
+                            <div class="cpq-payment-field" x-id="['cpq-pay-amount']">
+                                <label :for="$id('cpq-pay-amount')">
+                                    {{ __('consolidated_product_quantity.payment.payment_amount') }} <span class="req">*</span>
+                                </label>
+                                <input type="number" step="0.01" min="0.01" :max="paymentModal.outstanding_balance"
+                                    :id="$id('cpq-pay-amount')" x-model="paymentForm.amount" class="cpq-input" placeholder="0.00">
+                            </div>
+
+                            <div class="cpq-payment-field" x-id="['cpq-pay-date']">
+                                <label :for="$id('cpq-pay-date')">
+                                    {{ __('consolidated_product_quantity.payment.payment_date') }} <span class="req">*</span>
+                                </label>
+                                <div class="filter-date-input" @click="$refs.paymentDateInput.focus()">
+                                    <input type="text" :id="$id('cpq-pay-date')" x-ref="paymentDateInput"
+                                        x-model="paymentForm.payment_date" class="cpq-input" autocomplete="off"
+                                        placeholder="{{ __('sales_report.filter.placeholder_date') }}">
+                                    <i class="bx bx-calendar" aria-hidden="true"></i>
+                                </div>
+                            </div>
+
+                            <div class="cpq-payment-field" x-id="['cpq-pay-method']">
+                                <label :for="$id('cpq-pay-method')">
+                                    {{ __('consolidated_product_quantity.payment.payment_method') }} <span class="req">*</span>
+                                </label>
+                                <div class="select2Group">
+                                    <select :id="$id('cpq-pay-method')" x-ref="paymentMethodSelect" class="SelectField select2">
+                                        @foreach (['Cash' => 'cash', 'Bank Transfer' => 'bank_transfer', 'ABA Pay' => 'aba', 'Cheque' => 'cheque', 'Credit Note' => 'credit_note', 'Other' => 'other'] as $methodVal => $methodKey)
+                                            <option value="{{ $methodVal }}">{{ __('other_income.payment_methods.' . $methodKey) }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="cpq-payment-field" x-id="['cpq-pay-ref']">
+                                <label :for="$id('cpq-pay-ref')">{{ __('consolidated_product_quantity.payment.reference_no') }}</label>
+                                <input type="text" :id="$id('cpq-pay-ref')" x-model="paymentForm.reference_no" class="cpq-input"
+                                    maxlength="100" placeholder="{{ __('consolidated_product_quantity.payment.reference_placeholder') }}">
+                            </div>
+
+                            <div class="cpq-payment-field" style="grid-column: 1 / -1;" x-id="['cpq-pay-note']">
+                                <label :for="$id('cpq-pay-note')">{{ __('consolidated_product_quantity.payment.note') }}</label>
+                                <textarea :id="$id('cpq-pay-note')" x-model="paymentForm.note" rows="2" class="cpq-input"
+                                    maxlength="1000" placeholder="{{ __('consolidated_product_quantity.payment.note_placeholder') }}"></textarea>
+                            </div>
+
+                            <div class="cpq-payment-field" style="grid-column: 1 / -1;" x-id="['cpq-pay-receipt']">
+                                <label :for="$id('cpq-pay-receipt')">{{ __('consolidated_product_quantity.payment.receipt') }}</label>
+                                <input type="file" :id="$id('cpq-pay-receipt')" x-ref="paymentReceiptInput" class="cpq-input"
+                                    style="padding-top: 8px;" accept=".pdf,.jpg,.jpeg,.png,.webp">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="report-modal-footer">
+                        <button type="button" class="btn btn-secondary btn-sm" @click="closePaymentModal()" :disabled="submittingPayment">{{ __('global.button.cancel') }}</button>
+                        <button type="button" class="cpq-btn-full" @click="submitPayment()" :disabled="submittingPayment">
+                            <i class="bx bx-check-circle"></i>
+                            <span x-text="submittingPayment ? @js(__('consolidated_product_quantity.payment.processing')) : @js(__('consolidated_product_quantity.payment.submit_btn'))"></span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </template>
+
+        <!-- Payment History Modal -->
+        <template x-if="showHistoryModal">
+            <div class="report-modal-backdrop" @click.self="closeHistoryModal()">
+                <div class="report-modal-card" style="max-width: 1050px;">
+                    <div class="report-modal-header">
+                        <h3>
+                            <i class="bx bx-history text-primary"></i>
+                            <span>{{ __('consolidated_product_quantity.payment.history_modal_title') }}</span>
+                        </h3>
+                        <button type="button" class="btn-close-report-modal" @click="closeHistoryModal()">&times;</button>
+                    </div>
+
+                    <div class="report-modal-body">
+                        <template x-if="historyLoading">
+                            <div style="padding: 40px; text-align: center;">
+                                <div class="loading loadingSubmit" style="position: static; transform: none; display: inline-block;">
+                                    <span id="spinner"></span>
+                                    <label>{{ __('consolidated_product_quantity.payment.processing') }}</label>
+                                </div>
+                            </div>
+                        </template>
+
+                        <template x-if="!historyLoading && historyData">
+                            <div>
+                                <div class="modal-period-summary">
+                                    <div class="modal-summary-box">
+                                        <span>{{ __('consolidated_product_quantity.product_name') }}</span>
+                                        <strong x-text="historyData.settlement.product_name || '—'"></strong>
+                                    </div>
+                                    <div class="modal-summary-box">
+                                        <span>{{ __('consolidated_product_quantity.payment.period') }}</span>
+                                        <strong x-text="historyData.settlement.period_start + ' → ' + historyData.settlement.period_end"></strong>
+                                    </div>
+                                    <div class="modal-summary-box">
+                                        <span>{{ __('consolidated_product_quantity.total_income_amount') }}</span>
+                                        <strong class="text-primary" x-text="'$' + Number(historyData.settlement.total_income_amount || 0).toFixed(2)"></strong>
+                                    </div>
+                                    <div class="modal-summary-box">
+                                        <span>{{ __('consolidated_product_quantity.total_paid_amount') }}</span>
+                                        <strong class="text-success" x-text="'$' + Number(historyData.settlement.total_paid_amount || 0).toFixed(2)"></strong>
+                                    </div>
+                                    <div class="modal-summary-box">
+                                        <span>{{ __('consolidated_product_quantity.outstanding_balance') }}</span>
+                                        <strong class="text-danger" x-text="'$' + Number(historyData.settlement.outstanding_balance || 0).toFixed(2)"></strong>
+                                    </div>
+                                </div>
+
+                                <template x-if="Number(historyData.settlement.overpaid_amount || 0) > 0">
+                                    <div class="cpq-alert-warning" x-text="@js(__('consolidated_product_quantity.payment.overpaid_notice', ['amount' => '__AMT__'])).replace('__AMT__', Number(historyData.settlement.overpaid_amount || 0).toFixed(2))"></div>
+                                </template>
+
+                                <div class="table-responsive-custom">
+                                    <table class="report-data-table">
+                                        <thead>
+                                            <tr>
+                                                <th scope="col" class="text-center">{{ __('global.table.no') }}</th>
+                                                <th scope="col">{{ __('consolidated_product_quantity.payment.payment_number') }}</th>
+                                                <th scope="col">{{ __('consolidated_product_quantity.payment.payment_date') }}</th>
+                                                <th scope="col">{{ __('consolidated_product_quantity.payment.supplier') }}</th>
+                                                <th scope="col">{{ __('consolidated_product_quantity.payment.payment_method') }}</th>
+                                                <th scope="col">{{ __('consolidated_product_quantity.payment.reference_no') }}</th>
+                                                <th scope="col" class="text-right">{{ __('consolidated_product_quantity.payment.payment_amount') }}</th>
+                                                <th scope="col">{{ __('consolidated_product_quantity.payment.other_income_ref') }}</th>
+                                                <th scope="col">{{ __('consolidated_product_quantity.payment.recorded_by') }}</th>
+                                                <th scope="col" class="text-center">{{ __('consolidated_product_quantity.actions') }}</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <template x-for="(item, index) in historyData.payments" :key="item.id">
+                                                <tr>
+                                                    <td class="text-center" x-text="index + 1"></td>
+                                                    <td class="font-weight-bold" x-text="item.payment_number"></td>
+                                                    <td class="report-nowrap" x-text="item.payment_date"></td>
+                                                    <td x-text="item.supplier_name || '—'"></td>
+                                                    <td x-text="item.payment_method"></td>
+                                                    <td>
+                                                        <span x-text="item.reference_no || '—'"></span>
+                                                        <template x-if="item.note">
+                                                            <div style="font-size: 11px; color: #64748b;" x-text="item.note"></div>
+                                                        </template>
+                                                        <template x-if="item.receipt_url">
+                                                            <div>
+                                                                <a :href="item.receipt_url" target="_blank" class="report-link" style="font-size: 11px;" x-text="item.receipt_name || 'Receipt'"></a>
+                                                            </div>
+                                                        </template>
+                                                    </td>
+                                                    <td class="text-right font-weight-bold text-success" x-text="'$' + Number(item.amount || 0).toFixed(2)"></td>
+                                                    <td>
+                                                        <template x-if="item.other_income_id">
+                                                            <span class="method-tag" x-text="@js(__('consolidated_product_quantity.payment.view_other_income', ['id' => '__ID__'])).replace('__ID__', item.other_income_id)"></span>
+                                                        </template>
+                                                        <template x-if="!item.other_income_id">
+                                                            <span>—</span>
+                                                        </template>
+                                                    </td>
+                                                    <td x-text="item.created_by_name || 'System'"></td>
+                                                    <td class="text-center">
+                                                        @can('report-consolidated-product-quantity-payment')
+                                                            <button type="button" class="btn-drilldown" style="color: #dc2626 !important; border-color: #fecaca !important;"
+                                                                :disabled="deletingPaymentId === item.id" @click="voidPayment(item)">
+                                                                <i class="bx bx-trash"></i>
+                                                                <span>{{ __('consolidated_product_quantity.payment.void_payment') }}</span>
+                                                            </button>
+                                                        @endcan
+                                                    </td>
+                                                </tr>
+                                            </template>
+                                            <template x-if="!historyData.payments || historyData.payments.length === 0">
+                                                <tr><td colspan="10"><div class="empty-placeholder"><i class="bx bx-history"></i><p>{{ __('consolidated_product_quantity.payment.no_payments') }}</p></div></td></tr>
+                                            </template>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+
+                    <div class="report-modal-footer">
+                        <button type="button" class="btn btn-secondary btn-sm" @click="closeHistoryModal()">{{ __('global.button.close') }}</button>
                     </div>
                 </div>
             </div>

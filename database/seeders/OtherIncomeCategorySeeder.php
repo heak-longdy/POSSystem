@@ -85,6 +85,15 @@ class OtherIncomeCategorySeeder extends Seeder
                 'status'            => 1,
                 'is_system'         => true,
             ],
+            [
+                'name'              => 'Supplier Product Income',
+                'code'              => 'consolidated_product_income',
+                'requires_supplier' => true,
+                'description'       => 'Supplier payments collected from Consolidated Product Quantity report',
+                'ordering'          => 9,
+                'status'            => 1,
+                'is_system'         => true,
+            ],
         ];
 
         foreach ($categories as $cat) {

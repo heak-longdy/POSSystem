@@ -165,6 +165,7 @@ return [
         'received_amount_required' => 'Please enter the received amount.',
         'received_amount_numeric' => 'Received amount must be a number.',
         'received_amount_min' => 'Received amount must be at least :min.',
+        'payment_method_invalid' => 'Please select a valid payment method.',
         'payment_amount_min'   => 'Payment amount must be greater than 0.',
     ],
 
@@ -178,5 +179,7 @@ return [
         'destroy_success'=> 'Other income record permanently deleted.',
         'payment_success'=> 'Payment installment recorded successfully.',
         'payment_deleted'=> 'Payment installment removed and balance updated.',
+        'system_linked_edit_hint' => 'Amount, date, supplier, payment method, and reference updates are synchronized with the supplier payment and settlement. Shop scope and status stay fixed. Deleting this record voids the linked payment and recalculates the balance.',
+        'system_linked_locked' => 'This linked income record cannot be changed independently because its supplier payment and settlement must stay synchronized.',
     ],
 ];

@@ -151,6 +151,9 @@ class AdminPermissions
         'admin-setting-invoice-save' => ['setting-invoice-update'],
         'admin-setting-invoice-preview' => ['setting-invoice-update'],
         'setting-invoice-save' => ['setting-invoice-update'],
+        'admin-report-consolidated-product-quantity-payment-history' => ['report-consolidated-product-quantity-view'],
+        'admin-report-consolidated-product-quantity-store-payment' => ['report-consolidated-product-quantity-payment'],
+        'admin-report-consolidated-product-quantity-delete-payment' => ['report-consolidated-product-quantity-payment'],
     ];
 
     /**

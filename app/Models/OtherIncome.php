@@ -14,6 +14,8 @@ class OtherIncome extends Model
 {
     use HasFactory, SoftDeletes;
 
+    public const SOURCE_CONSOLIDATED_PRODUCT_INCOME = 'consolidated_product_income';
+
     protected $table = 'other_incomes';
 
     protected $fillable = [
@@ -28,6 +30,8 @@ class OtherIncome extends Model
         'attachment_path',
         'attachment_name',
         'description',
+        'source_type',
+        'source_id',
         'created_by',
         'status',
     ];
@@ -94,6 +98,16 @@ class OtherIncome extends Model
     public function payments(): HasMany
     {
         return $this->hasMany(OtherIncomePayment::class, 'other_income_id')->orderBy('payment_date', 'asc');
+    }
+
+    public function isSystemLinked(): bool
+    {
+        return $this->source_type === self::SOURCE_CONSOLIDATED_PRODUCT_INCOME;
+    }
+
+    public function consolidatedPayment(): BelongsTo
+    {
+        return $this->belongsTo(ConsolidatedProductIncomePayment::class, 'source_id')->withTrashed();
     }
 
     // Query Scopes

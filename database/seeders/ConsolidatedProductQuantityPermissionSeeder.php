@@ -15,7 +15,7 @@ class ConsolidatedProductQuantityPermissionSeeder extends Seeder
             ['name' => 'Consolidated Product Quantity'],
             ['parent_name' => 'Report Management', 'sort_no' => 203]
         );
-        foreach (['view' => 'View', 'excel' => 'Excel'] as $action => $label) {
+        foreach (['view' => 'View', 'excel' => 'Excel', 'payment' => 'Payment'] as $action => $label) {
             Permission::firstOrCreate(
                 ['name' => 'report-consolidated-product-quantity-' . $action, 'guard_name' => 'web'],
                 ['display_name' => $label, 'module_id' => $module->id]

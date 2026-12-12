@@ -97,7 +97,7 @@ try {
     await send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
     for (const locale of ['en', 'km']) {
         await send('Page.navigate', { url: `${origin}/page/${locale}?shop_id=99&page=9&search=stale` });
-        await waitFor(`document.documentElement.lang === '${locale}' && document.querySelectorAll('.select2-container').length === 3 && document.querySelectorAll('.hasDatepicker').length === 2`);
+        await waitFor(`document.documentElement.lang === '${locale}' && document.querySelectorAll('.select2-container').length === 4 && document.querySelectorAll('.hasDatepicker').length === 2`);
         assert.equal(await evaluate(`getComputedStyle(document.querySelector('.select2-selection')).height`), '43px');
         assert.equal(await evaluate(`getComputedStyle(document.querySelector('.select2-selection')).borderRadius`), '7px');
 
@@ -141,7 +141,7 @@ try {
         const downloaded = files().map(name => ({ name, time: fs.statSync(path.join(downloads, name)).mtimeMs })).sort((a,b) => b.time-a.time)[0].name;
         await workbook.xlsx.readFile(path.join(downloads, downloaded));
         const sheet = workbook.worksheets[0];
-        assert.equal(sheet.columnCount, 8);
+        assert.equal(sheet.columnCount, 12);
         assert.equal(sheet.getCell('C2').value, 'Tea & ទឹកតែ');
         assert.equal(sheet.getCell('F2').value, 2);
         assert.equal(sheet.getCell('G2').value, 12);
@@ -152,10 +152,13 @@ try {
         assert.equal(sheet.getCell('H3').value, 1234.56);
         assert.equal(sheet.getCell('H2').numFmt, '$#,##0.00');
         assert.equal(sheet.getCell('H3').numFmt, '$#,##0.00');
-        assert.equal(await evaluate(`document.querySelector('.report-data-table tbody tr td:last-child').textContent`), '$1,234.56');
+        assert.equal(sheet.getCell('I2').value, 456.78);
+        assert.equal(sheet.getCell('J2').value, 100);
+        assert.equal(sheet.getCell('K2').value, 356.78);
+        assert.equal(await evaluate(`document.querySelector('.report-data-table tbody tr td:nth-child(8)').textContent`), '$1,234.56');
         await send('Emulation.setEmulatedMedia', { media: 'print' });
-        assert.equal(await evaluate(`document.querySelector('.report-data-table thead th:last-child').textContent`), sheet.getCell('H1').value);
-        assert.equal(await evaluate(`document.querySelector('.report-data-table tfoot td:last-child').textContent`), '$1,234.56');
+        assert.equal(await evaluate(`document.querySelector('.report-data-table thead th:nth-child(8)').textContent`), sheet.getCell('H1').value);
+        assert.equal(await evaluate(`document.querySelector('.report-data-table tfoot td:nth-child(4)').textContent`), '$1,234.56');
         const pdf = await send('Page.printToPDF', { printBackground: true });
         fs.writeFileSync(path.join(fixtures, `${locale}.pdf`), Buffer.from(pdf.data, 'base64'));
         await send('Emulation.setEmulatedMedia', { media: '' });
@@ -172,7 +175,7 @@ try {
             const tab = document.createElement('div');tab.id='second';tab.className='workspace-tab-pane active';
             tab.innerHTML=parsed.querySelector('.consolidated-product-report').outerHTML;document.body.append(tab);
         })()`);
-        await waitFor(`document.querySelectorAll('.hasDatepicker').length === 4 && document.querySelectorAll('.select2-container').length === 6`);
+        await waitFor(`document.querySelectorAll('.hasDatepicker').length === 4 && document.querySelectorAll('.select2-container').length === 8`);
         assert.equal(await evaluate(`(() => {const ids=[...document.querySelectorAll('input[id],select[id]')].map(el=>el.id);return ids.length===new Set(ids).size})()`), true);
         await evaluate(`$('#second [name=from_date]').val('2026-10-20').trigger('change')`);
         assert.equal(await evaluate(`$('#first [name=from_date]').val()`), '2026-10-01');

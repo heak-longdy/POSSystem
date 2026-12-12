@@ -102,7 +102,7 @@ class ConsolidatedProductQuantityReportTest extends TestCase
     public function test_quantities_are_consolidated_and_order_totals_are_distinct(): void
     {
         $data = $this->export()->assertOk()->assertJsonCount(2, 'rows')->json();
-        $this->assertEquals(['product_count' => 2, 'order_count' => 2, 'shop_count' => 2, 'total_quantity' => 16, 'total_amount' => 36, 'total_income_amount' => 36], $data['summary']);
+        $this->assertEquals(['product_count' => 2, 'order_count' => 2, 'shop_count' => 2, 'total_quantity' => 16, 'total_amount' => 36, 'total_income_amount' => 36, 'total_paid_amount' => 0, 'outstanding_balance' => 36], $data['summary']);
         $this->assertEquals(27, $data['rows'][0]['total_amount']);
         $this->assertEquals(9, $data['rows'][1]['total_amount']);
         $this->assertEquals(27, $data['rows'][0]['total_income_amount']);
@@ -249,7 +249,7 @@ class ConsolidatedProductQuantityReportTest extends TestCase
     public function test_view_renders_in_both_languages_and_permissions_seed_idempotently(): void
     {
         (new ConsolidatedProductQuantityPermissionSeeder())->run();
-        $this->assertEquals(2, DB::table('permissions')->where('name', 'like', 'report-consolidated-product-quantity-%')->count());
+        $this->assertEquals(3, DB::table('permissions')->where('name', 'like', 'report-consolidated-product-quantity-%')->count());
         $data = app(ConsolidatedProductQuantityReportController::class)->index(Request::create(self::URL, 'GET', $this->filters()))->getData();
         $source = file_get_contents(resource_path('admin/views/pages/report/consolidatedProductQuantity/index.blade.php'));
         $source = preg_replace('/^@(extends|section|stop).*$/m', '', $source);
