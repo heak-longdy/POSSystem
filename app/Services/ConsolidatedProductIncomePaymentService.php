@@ -689,19 +689,69 @@ class ConsolidatedProductIncomePaymentService
 
             $lockedPayment->delete();
 
-            $fromDate = Carbon::parse($settlement->period_start)->format('Y-m-d');
-            $toDate = Carbon::parse($settlement->period_end)->format('Y-m-d');
-            $incomeMap = $this->authoritativeIncomeCentsByProduct(
-                $fromDate,
-                $toDate,
-                $settlement->shop_id ? (int) $settlement->shop_id : null,
-                null,
-                (int) $settlement->product_id
-            );
-            $expectedCents = max(0, (int) ($incomeMap[(int) $settlement->product_id] ?? 0));
-
-            return $settlement->recalculateTotals($expectedCents);
+            return $this->recalculateSettlementTotals($settlement);
         });
+    }
+
+    /**
+     * Permanently remove a system-linked Other Income and its source payment together.
+     */
+    public function destroyLinkedIncome(OtherIncome $otherIncome): void
+    {
+        DB::transaction(function () use ($otherIncome) {
+            $payment = ConsolidatedProductIncomePayment::withTrashed()
+                ->whereKey($otherIncome->source_id)
+                ->lockForUpdate()
+                ->first();
+
+            $settlement = $payment
+                ? ConsolidatedProductIncomeSettlement::withTrashed()
+                    ->whereKey($payment->settlement_id)
+                    ->lockForUpdate()
+                    ->first()
+                : null;
+
+            $lockedIncome = OtherIncome::withTrashed()
+                ->whereKey($otherIncome->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if (
+                !$lockedIncome->isSystemLinked()
+                || $lockedIncome->source_id != $otherIncome->source_id
+                || ($payment && $payment->other_income_id && (int) $payment->other_income_id !== (int) $lockedIncome->id)
+            ) {
+                throw ValidationException::withMessages([
+                    'other_income' => __('other_income.message.system_linked_locked'),
+                ]);
+            }
+
+            // Deleting the income cascades its installment rows and nulls their
+            // optional references from the consolidated payment before it is purged.
+            $lockedIncome->forceDelete();
+            $payment?->forceDelete();
+
+            if ($settlement) {
+                $this->recalculateSettlementTotals($settlement);
+            }
+        });
+    }
+
+    private function recalculateSettlementTotals(
+        ConsolidatedProductIncomeSettlement $settlement
+    ): ConsolidatedProductIncomeSettlement {
+        $fromDate = Carbon::parse($settlement->period_start)->format('Y-m-d');
+        $toDate = Carbon::parse($settlement->period_end)->format('Y-m-d');
+        $incomeMap = $this->authoritativeIncomeCentsByProduct(
+            $fromDate,
+            $toDate,
+            $settlement->shop_id ? (int) $settlement->shop_id : null,
+            null,
+            (int) $settlement->product_id
+        );
+        $expectedCents = max(0, (int) ($incomeMap[(int) $settlement->product_id] ?? 0));
+
+        return $settlement->recalculateTotals($expectedCents);
     }
 
     public function findOverlappingSettlement(

@@ -276,7 +276,14 @@ class OtherIncomeController extends Controller
     {
         $income = OtherIncome::withTrashed()->find($id);
         if ($income && $income->isSystemLinked()) {
-            return redirect()->back()->with('error', __('other_income.message.system_linked_locked'));
+            $this->consolidatedPaymentService->destroyLinkedIncome($income);
+            session()->flash('success', __('global.message.delete_success'));
+
+            return response()->json([
+                'message' => 'success',
+                'status' => 200,
+                'successMessage' => __('global.message.delete_success'),
+            ]);
         }
         return $this->tools->onDestroy($this->table, $id);
     }

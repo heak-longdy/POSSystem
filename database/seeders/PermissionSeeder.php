@@ -529,6 +529,7 @@ class PermissionSeeder extends Seeder
         (new OrderBulkPrintPermissionSeeder())->run();
         (new RemainingAmountPermissionSeeder())->run();
         (new OtherIncomePermissionSeeder())->run();
+        (new IncomeExpenseReportPermissionSeeder())->run();
         (new ConsolidatedProductQuantityPermissionSeeder())->run();
         (new StockOnHandReportPermissionSeeder())->run();
         app()[\Spatie\Permission\PermissionRegistrar::class]->forgetCachedPermissions();

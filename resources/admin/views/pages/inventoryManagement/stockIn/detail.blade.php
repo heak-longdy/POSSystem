@@ -1715,10 +1715,61 @@
                 activeTab: 'items',
                 showPaymentModal: false,
                 submittingPayment: false,
+                successNoticeKey: 'stock-in-success-notice:{{ $purchase->id }}',
                 paymentForm: {
                     amount: '{{ $purchase->remaining_amount }}',
                     payment_date: moment().locale('en').format('YYYY-MM-DD'),
                     payment_method: 'cash'
+                },
+
+                init() {
+                    this.$nextTick(() => {
+                        try {
+                            const successNotice = sessionStorage.getItem(this.successNoticeKey);
+                            if (successNotice) {
+                                sessionStorage.removeItem(this.successNoticeKey);
+                                this.notifySuccess(successNotice);
+                            }
+                        } catch (error) {
+                            // Storage may be unavailable, so the notice could not be carried through navigation.
+                        }
+                    });
+                },
+
+                notifySuccess(message) {
+                    if (window.iziToast && typeof window.iziToast.success === 'function') {
+                        window.iziToast.success({
+                            ...(window.property || {}),
+                            title: 'Success',
+                            message: message
+                        });
+                    } else if (window.toastr && typeof window.toastr.success === 'function') {
+                        window.toastr.success(message);
+                    }
+                },
+
+                refreshAfterSuccess(message, url) {
+                    const workspace = window.MDI;
+                    const tabKey = this.$root.closest('.workspace-tab-pane')?.getAttribute('data-tab-key') || workspace?.activeTabKey;
+                    const tab = Array.isArray(workspace?.tabs)
+                        ? workspace.tabs.find(item => item.key === tabKey)
+                        : null;
+
+                    if (tab && typeof workspace.fetchAndMountTab === 'function') {
+                        this.notifySuccess(message);
+                        this.$nextTick(() => workspace.fetchAndMountTab(tab));
+                    } else if (workspace && typeof workspace.refreshTab === 'function') {
+                        this.notifySuccess(message);
+                        window.reloadData(url);
+                    } else {
+                        try {
+                            sessionStorage.setItem(this.successNoticeKey, message);
+                            window.location.href = url;
+                        } catch (error) {
+                            this.notifySuccess(message);
+                            window.setTimeout(() => window.location.href = url, 2500);
+                        }
+                    }
                 },
 
                 closePaymentModal() {
@@ -1806,8 +1857,11 @@
                         const data = await response.json();
 
                         if (response.ok && (data.status === 200 || data.message === 'success' || !data.error)) {
+                            const successMessage = data.message || @json(__('stock_in.message.payment_success') ?? 'Payment recorded successfully.');
+                            this.submittingPayment = false;
                             this.closePaymentModal();
-                            window.location.reload();
+                            const detailUrl = `{{ route('admin-' . $routeName . '-view', $purchase->id) }}`;
+                            this.refreshAfterSuccess(successMessage, detailUrl);
                         } else {
                             const errMsg = data.error || data.message || (data.errors ? Object.values(data.errors).flat().join('\n') : 'Failed to record payment.');
                             alert(errMsg);
@@ -1864,7 +1918,10 @@
                             },
                             afterClosed: (result) => {
                                 if (result) {
-                                    window.location.reload();
+                                    this.refreshAfterSuccess(
+                                        @json(__('stock_in.message.full_receive_success') ?? 'Purchase order marked as fully received and inventory updated successfully.'),
+                                        `{{ route('admin-' . $routeName . '-view', $purchase->id) }}`
+                                    );
                                 }
                             }
                         });
@@ -1877,7 +1934,12 @@
                                 'Accept': 'application/json'
                             }
                         }).then(r => r.json()).then(res => {
-                            if (res.status === 200) window.location.reload();
+                            if (res.status === 200) {
+                                this.refreshAfterSuccess(
+                                    res.message || @json(__('stock_in.message.full_receive_success') ?? 'Purchase order marked as fully received and inventory updated successfully.'),
+                                    `{{ route('admin-' . $routeName . '-view', $purchase->id) }}`
+                                );
+                            }
                             else alert(res.error || res.message || 'Failed to complete goods receipt.');
                         });
                     }
@@ -1906,7 +1968,10 @@
                             },
                             afterClosed: (result) => {
                                 if (result) {
-                                    window.location.reload();
+                                    this.refreshAfterSuccess(
+                                        @json(__('stock_in.message.paid_success') ?? 'Purchase order marked as paid successfully.'),
+                                        `{{ route('admin-' . $routeName . '-view', $purchase->id) }}`
+                                    );
                                 }
                             }
                         });
@@ -1920,7 +1985,12 @@
                             },
                             body: JSON.stringify({ payment_status: 'paid' })
                         }).then(r => r.json()).then(res => {
-                            if (res.status === 200) window.location.reload();
+                            if (res.status === 200) {
+                                this.refreshAfterSuccess(
+                                    res.message || @json(__('stock_in.message.paid_success') ?? 'Purchase order marked as paid successfully.'),
+                                    `{{ route('admin-' . $routeName . '-view', $purchase->id) }}`
+                                );
+                            }
                             else alert(res.error || res.message || 'Failed to update payment status.');
                         });
                     }

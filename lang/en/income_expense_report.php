@@ -1,0 +1,76 @@
+<?php
+
+return [
+    'title' => 'Income and Expense Report',
+    'subtitle' => 'Cash received and paid during the selected period',
+    'cash_basis_note' => 'Cash movement report based on payment dates. Stock purchases are shown separately.',
+    'tab' => ['daily' => 'Daily', 'monthly' => 'Monthly'],
+    'presets' => [
+        'title' => 'Quick dates', 'today' => 'Today', 'yesterday' => 'Yesterday',
+        'last_7_days' => 'Last 7 days', 'last_30_days' => 'Last 30 days',
+        'this_month' => 'This month', 'last_month' => 'Last month',
+    ],
+    'filter' => [
+        'from_date' => 'From date', 'to_date' => 'To date', 'placeholder_date' => 'YYYY-MM-DD',
+        'year' => 'Year', 'from_month' => 'From month', 'to_month' => 'To month',
+        'shop' => 'Shop / Branch', 'all_shops' => 'All shops', 'head_office' => 'Head Office',
+        'source' => 'Transaction source', 'all_sources' => 'All sources',
+        'payment_method' => 'Payment method', 'all_payment_methods' => 'All methods',
+        'expense_type' => 'Staff expense type', 'all_expense_types' => 'All expense types',
+        'search' => 'Keyword search', 'search_placeholder' => 'Reference, description, shop, or method',
+    ],
+    'source' => [
+        'sales' => 'Sales Receipt', 'other_income' => 'Other Income',
+        'staff_expense' => 'Staff Expense', 'stock_purchase' => 'Stock Purchase',
+    ],
+    'button' => [
+        'filter' => 'Apply filters', 'reset' => 'Reset', 'reset_tooltip' => 'Clear filters',
+        'export' => 'Export', 'exporting' => 'Preparing export…', 'reload' => 'Reload', 'details' => 'View Details',
+        'close' => 'Close', 'view_as' => 'View as', 'grouped' => 'Grouped', 'ungrouped' => 'Itemized',
+    ],
+    'kpi' => [
+        'total_income' => 'Total income', 'sales_income' => 'Sales receipts',
+        'other_income' => 'Other income receipts', 'staff_expenses' => 'Staff expenses (net)',
+        'stock_purchases' => 'Stock purchase payments', 'total_outflow' => 'Total cash outflow',
+        'net_cash_movement' => 'Net cash movement', 'transactions' => 'Transactions',
+        'staff_deduction_note' => 'Deductions reduce staff expense',
+    ],
+    'table' => [
+        'daily_breakdown' => 'Daily cash movement', 'monthly_breakdown' => 'Monthly cash movement',
+        'days_recorded' => 'days', 'months_recorded' => 'months',
+        'itemized_transactions' => 'Itemized transactions', 'transactions_recorded' => 'transactions',
+        'no' => 'No.', 'period' => 'Period', 'date' => 'Date', 'source' => 'Source',
+        'reference' => 'Reference', 'description' => 'Description', 'shop' => 'Shop / Branch',
+        'payment_method' => 'Payment method', 'expense_type' => 'Expense type',
+        'transactions' => 'Transactions', 'sales_income' => 'Sales receipts',
+        'other_income' => 'Other income', 'total_income' => 'Total income',
+        'staff_expenses' => 'Staff expenses', 'stock_purchases' => 'Stock purchases',
+        'total_expenses' => 'Total outflow', 'income' => 'Income', 'expense' => 'Expense',
+        'net_movement' => 'Net movement', 'actions' => 'Action', 'empty' => 'No transactions match these filters.',
+    ],
+    'modal' => [
+        'title' => 'Transactions for :period', 'loading' => 'Loading transactions…',
+        'load_error' => 'Could not load transactions for this period.', 'no_rows' => 'No transactions in this period.',
+    ],
+    'excel' => [
+        'summary_sheet' => 'Summary', 'transactions_sheet' => 'Transactions',
+        'report_period' => 'Report period', 'metric' => 'Metric', 'value' => 'Value',
+        'transactions_count' => 'Transaction count', 'index' => 'No.', 'period' => 'Period',
+        'date' => 'Date', 'source' => 'Source', 'reference' => 'Reference',
+        'description' => 'Description', 'shop' => 'Shop / Branch',
+        'payment_method' => 'Payment method', 'expense_type' => 'Expense type',
+        'transactions' => 'Transactions', 'sales_income' => 'Sales receipts',
+        'other_income' => 'Other income', 'total_income' => 'Total income',
+        'staff_expenses' => 'Staff expenses', 'stock_purchases' => 'Stock purchases',
+        'total_expenses' => 'Total outflow', 'income' => 'Income', 'expense' => 'Expense',
+        'net_movement' => 'Net cash movement',
+    ],
+    'days' => [
+        'mon' => 'Monday', 'tue' => 'Tuesday', 'wed' => 'Wednesday', 'thu' => 'Thursday',
+        'fri' => 'Friday', 'sat' => 'Saturday', 'sun' => 'Sunday',
+    ],
+    'months' => [
+        1 => 'January', 2 => 'February', 3 => 'March', 4 => 'April', 5 => 'May', 6 => 'June',
+        7 => 'July', 8 => 'August', 9 => 'September', 10 => 'October', 11 => 'November', 12 => 'December',
+    ],
+];

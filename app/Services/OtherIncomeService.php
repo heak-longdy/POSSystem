@@ -19,7 +19,7 @@ class OtherIncomeService
     /**
      * Build base filtered query for Other Incomes
      */
-    public function queryIncomes(Request $req, ?int $status = 1): Builder
+    public function queryIncomes(Request $req, int|string|null $status = 1): Builder
     {
         if ($status === null || $status === 'trash') {
             $query = OtherIncome::onlyTrashed();

@@ -56,7 +56,7 @@
         }
 
         .kpi-title {
-            font-size: 11px;
+            font-size: 12px;
             font-weight: 600;
             text-transform: uppercase;
             letter-spacing: 0.5px;
@@ -156,7 +156,7 @@
             border: 1px solid #cbd5e1;
             border-radius: 8px;
             padding: 0 10px;
-            font-size: 13px;
+            font-size: 12.5px;
             color: #1e293b;
             background-color: #ffffff;
             outline: none;
@@ -219,7 +219,7 @@
             color: #ffffff;
             border: none;
             border-radius: 7px !important;
-            font-size: 13px;
+            font-size: 12.5px;
             font-weight: 600;
             display: inline-flex;
             align-items: center;
@@ -239,7 +239,7 @@
             color: #475569;
             border: 1px solid #e2e8f0;
             border-radius: 8px;
-            font-size: 13px;
+            font-size: 12.5px;
             font-weight: 500;
             display: inline-flex;
             align-items: center;
@@ -406,20 +406,20 @@
             align-items: center;
             gap: 4px;
             padding: 5px 10px;
-            background: #eff6ff;
-            color: #2563eb;
+            background: #eff6ff !important;
+            color: #2563eb !important;
             border-radius: 6px;
             font-size: 12px;
             font-weight: 600;
-            border: 1px solid #bfdbfe;
+            border: 1px solid #bfdbfe !important;
             cursor: pointer;
             transition: all 0.15s ease;
         }
 
         .btn-view-details:hover {
-            background: #2563eb;
-            color: #ffffff;
-            border-color: #2563eb;
+            background: #2563eb !important;
+            color: #ffffff !important;
+            border-color: #2563eb !important;
         }
 
         .btn-excel-export {
@@ -430,7 +430,7 @@
             background: #10b981;
             color: #ffffff;
             border-radius: 8px;
-            font-size: 12px;
+            font-size: 13px;
             font-weight: 600;
             border: none;
             cursor: pointer;
@@ -493,17 +493,18 @@
             background: transparent;
             border: none;
             font-size: 22px;
-            color: #94a3b8;
+            color: #94a3b8 !important;
             cursor: pointer;
             padding: 4px;
             border-radius: 6px;
             line-height: 1;
             transition: color 0.15s ease, background 0.15s ease;
+            min-width: auto !important;
         }
 
         .modal-close-btn:hover {
             color: #0f172a;
-            background: #e2e8f0;
+            background: #e2e8f0 !important; 
         }
 
         .modal-body {

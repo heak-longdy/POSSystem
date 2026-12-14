@@ -1,0 +1,76 @@
+<?php
+
+return [
+    'title' => 'របាយការណ៍ចំណូល និងចំណាយ',
+    'subtitle' => 'ទឹកប្រាក់ដែលទទួលបាន និងបានចំណាយក្នុងរយៈពេលដែលបានជ្រើសរើស',
+    'cash_basis_note' => 'របាយការណ៍ចលនាសាច់ប្រាក់តាមកាលបរិច្ឆេទទូទាត់។ ការទិញស្តុកត្រូវបានបង្ហាញដាច់ដោយឡែក។',
+    'tab' => ['daily' => 'ប្រចាំថ្ងៃ', 'monthly' => 'ប្រចាំខែ'],
+    'presets' => [
+        'title' => 'កាលបរិច្ឆេទរហ័ស', 'today' => 'ថ្ងៃនេះ', 'yesterday' => 'ម្សិលមិញ',
+        'last_7_days' => '៧ ថ្ងៃចុងក្រោយ', 'last_30_days' => '៣០ ថ្ងៃចុងក្រោយ',
+        'this_month' => 'ខែនេះ', 'last_month' => 'ខែមុន',
+    ],
+    'filter' => [
+        'from_date' => 'ចាប់ពីថ្ងៃ', 'to_date' => 'ដល់ថ្ងៃ', 'placeholder_date' => 'YYYY-MM-DD',
+        'year' => 'ឆ្នាំ', 'from_month' => 'ចាប់ពីខែ', 'to_month' => 'ដល់ខែ',
+        'shop' => 'ហាង / សាខា', 'all_shops' => 'គ្រប់ហាង', 'head_office' => 'ការិយាល័យកណ្តាល',
+        'source' => 'ប្រភពប្រតិបត្តិការ', 'all_sources' => 'គ្រប់ប្រភព',
+        'payment_method' => 'វិធីទូទាត់', 'all_payment_methods' => 'គ្រប់វិធីទូទាត់',
+        'expense_type' => 'ប្រភេទចំណាយបុគ្គលិក', 'all_expense_types' => 'គ្រប់ប្រភេទចំណាយ',
+        'search' => 'ស្វែងរកពាក្យគន្លឹះ', 'search_placeholder' => 'លេខយោង ការពិពណ៌នា ហាង ឬវិធីទូទាត់',
+    ],
+    'source' => [
+        'sales' => 'ប្រាក់ទទួលពីការលក់', 'other_income' => 'ចំណូលផ្សេងៗ',
+        'staff_expense' => 'ចំណាយបុគ្គលិក', 'stock_purchase' => 'ការទិញស្តុក',
+    ],
+    'button' => [
+        'filter' => 'អនុវត្តតម្រង', 'reset' => 'កំណត់ឡើងវិញ', 'reset_tooltip' => 'សម្អាតតម្រង',
+        'export' => 'នាំចេញ', 'exporting' => 'កំពុងរៀបចំការនាំចេញ…', 'reload' => 'ផ្ទុកឡើងវិញ', 'details' => 'មើលព័ត៌មានលម្អិត',
+        'close' => 'បិទ', 'view_as' => 'បង្ហាញជា', 'grouped' => 'សង្ខេប', 'ungrouped' => 'លម្អិត',
+    ],
+    'kpi' => [
+        'total_income' => 'ចំណូលសរុប', 'sales_income' => 'ប្រាក់ទទួលពីការលក់',
+        'other_income' => 'ប្រាក់ទទួលពីចំណូលផ្សេងៗ', 'staff_expenses' => 'ចំណាយបុគ្គលិកសុទ្ធ',
+        'stock_purchases' => 'ការទូទាត់ទិញស្តុក', 'total_outflow' => 'ប្រាក់ចេញសរុប',
+        'net_cash_movement' => 'ចលនាសាច់ប្រាក់សុទ្ធ', 'transactions' => 'ប្រតិបត្តិការ',
+        'staff_deduction_note' => 'ការកាត់ប្រាក់បន្ថយចំណាយបុគ្គលិក',
+    ],
+    'table' => [
+        'daily_breakdown' => 'ចលនាសាច់ប្រាក់ប្រចាំថ្ងៃ', 'monthly_breakdown' => 'ចលនាសាច់ប្រាក់ប្រចាំខែ',
+        'days_recorded' => 'ថ្ងៃ', 'months_recorded' => 'ខែ',
+        'itemized_transactions' => 'ប្រតិបត្តិការលម្អិត', 'transactions_recorded' => 'ប្រតិបត្តិការ',
+        'no' => 'ល.រ', 'period' => 'រយៈពេល', 'date' => 'កាលបរិច្ឆេទ', 'source' => 'ប្រភព',
+        'reference' => 'លេខយោង', 'description' => 'ការពិពណ៌នា', 'shop' => 'ហាង / សាខា',
+        'payment_method' => 'វិធីទូទាត់', 'expense_type' => 'ប្រភេទចំណាយ',
+        'transactions' => 'ប្រតិបត្តិការ', 'sales_income' => 'ប្រាក់ទទួលពីការលក់',
+        'other_income' => 'ចំណូលផ្សេងៗ', 'total_income' => 'ចំណូលសរុប',
+        'staff_expenses' => 'ចំណាយបុគ្គលិក', 'stock_purchases' => 'ការទិញស្តុក',
+        'total_expenses' => 'ប្រាក់ចេញសរុប', 'income' => 'ចំណូល', 'expense' => 'ចំណាយ',
+        'net_movement' => 'ចលនាសុទ្ធ', 'actions' => 'សកម្មភាព', 'empty' => 'មិនមានប្រតិបត្តិការដែលត្រូវនឹងតម្រងទេ។',
+    ],
+    'modal' => [
+        'title' => 'ប្រតិបត្តិការសម្រាប់ :period', 'loading' => 'កំពុងផ្ទុកប្រតិបត្តិការ…',
+        'load_error' => 'មិនអាចផ្ទុកប្រតិបត្តិការសម្រាប់រយៈពេលនេះបានទេ។', 'no_rows' => 'មិនមានប្រតិបត្តិការក្នុងរយៈពេលនេះទេ។',
+    ],
+    'excel' => [
+        'summary_sheet' => 'សង្ខេប', 'transactions_sheet' => 'ប្រតិបត្តិការ',
+        'report_period' => 'រយៈពេលរបាយការណ៍', 'metric' => 'សូចនាករ', 'value' => 'តម្លៃ',
+        'transactions_count' => 'ចំនួនប្រតិបត្តិការ', 'index' => 'ល.រ', 'period' => 'រយៈពេល',
+        'date' => 'កាលបរិច្ឆេទ', 'source' => 'ប្រភព', 'reference' => 'លេខយោង',
+        'description' => 'ការពិពណ៌នា', 'shop' => 'ហាង / សាខា',
+        'payment_method' => 'វិធីទូទាត់', 'expense_type' => 'ប្រភេទចំណាយ',
+        'transactions' => 'ប្រតិបត្តិការ', 'sales_income' => 'ប្រាក់ទទួលពីការលក់',
+        'other_income' => 'ចំណូលផ្សេងៗ', 'total_income' => 'ចំណូលសរុប',
+        'staff_expenses' => 'ចំណាយបុគ្គលិក', 'stock_purchases' => 'ការទិញស្តុក',
+        'total_expenses' => 'ប្រាក់ចេញសរុប', 'income' => 'ចំណូល', 'expense' => 'ចំណាយ',
+        'net_movement' => 'ចលនាសាច់ប្រាក់សុទ្ធ',
+    ],
+    'days' => [
+        'mon' => 'ចន្ទ', 'tue' => 'អង្គារ', 'wed' => 'ពុធ', 'thu' => 'ព្រហស្បតិ៍',
+        'fri' => 'សុក្រ', 'sat' => 'សៅរ៍', 'sun' => 'អាទិត្យ',
+    ],
+    'months' => [
+        1 => 'មករា', 2 => 'កុម្ភៈ', 3 => 'មីនា', 4 => 'មេសា', 5 => 'ឧសភា', 6 => 'មិថុនា',
+        7 => 'កក្កដា', 8 => 'សីហា', 9 => 'កញ្ញា', 10 => 'តុលា', 11 => 'វិច្ឆិកា', 12 => 'ធ្នូ',
+    ],
+];

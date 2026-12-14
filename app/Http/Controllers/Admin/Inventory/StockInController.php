@@ -341,7 +341,7 @@ class StockInController extends Controller
             if ($req->wantsJson()) {
                 return response()->json([
                     'status'  => 200,
-                    'message' => 'success',
+                    'message' => $message,
                     'receipt' => $receipt,
                 ]);
             }
@@ -396,7 +396,7 @@ class StockInController extends Controller
             if ($req->wantsJson()) {
                 return response()->json([
                     'status'  => 200,
-                    'message' => 'success',
+                    'message' => $message,
                     'payment' => $payment,
                 ]);
             }

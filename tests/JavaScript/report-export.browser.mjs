@@ -21,6 +21,7 @@ const modules = {
     orderTransaction: ['xOrderTransactionReport', 'order-transaction', [15, 13, 13]],
     inventoryMovement: ['xInventoryReport', 'inventory-movement', [13, 11, 12]],
     staffExpense: ['xStaffExpenseReport', 'staff-expense', [11, 12, 13]],
+    incomeExpense: ['xIncomeExpenseReport', 'income-expense', [11, 9, 9, 11]],
 };
 const row = {
     index: 1, invoice_number: 'INV-TEST', order_date_formatted: '18 Oct 2026, 10:00 AM',
@@ -40,6 +41,12 @@ const row = {
     description: 'Test expense', created_by_name: 'Admin', status_label: 'Active', transactions_count: 2,
     salary_total: 100, bonus_total: 10, deduction_total: 5, other_total: 0, gross_total: 110,
     net_total: 105, avg_daily_expense: 105, top_staff: 'Test staff', top_shop: 'Central',
+    row_key: 'sales:1', source_key: 'sales', source_label: 'Sales Receipt', transaction_date: '2026-10-18',
+    transaction_date_formatted: '18 Oct 2026', reference: 'INV-TEST', description: 'Test receipt',
+    payment_method: 'Cash', expense_type: null, expense_type_label: '—', income_amount: 100,
+    expense_amount: 5, net_amount: 95, period_key: '2026-10-18', period_label: '2026-10-18',
+    total_income: 100, sales_income: 100, other_income: 0, staff_expenses: 5,
+    stock_purchase_expenses: 10, total_expenses: 15, net_cash_movement: 85,
 };
 let origin, responseMode = 'ok';
 const requests = [];
@@ -49,9 +56,25 @@ const server = http.createServer((req, res) => {
         const module = url.pathname.split('/').pop();
         const source = fs.readFileSync(path.join(fixtures, module + '.html'), 'utf8')
             .replaceAll('http://localhost', origin).replaceAll('http:\\/\\/localhost', origin);
+        const incomeExpense = module === 'incomeExpense';
+        const formId = incomeExpense ? 'income-expense-report-fixture-filter-form' : '';
+        const filterForm = incomeExpense ? `<form id="${formId}" x-ref="filterForm">
+            <input type="hidden" name="grouping" value="ungrouped">
+            <div class="filter-date-input" @click="$refs.fromDate.focus()"><input id="income-expense-from-date" x-ref="fromDate" name="from_date" value="2026-10-01"><i class="bx bx-calendar"></i></div>
+            <div class="filter-date-input" @click="$refs.toDate.focus()"><input id="income-expense-to-date" x-ref="toDate" name="to_date" value="2026-10-18"><i class="bx bx-calendar"></i></div>
+            <select name="shop_id" class="select2"><option value="">All</option><option value="2" selected>Airport</option></select>
+            <select name="source" class="select2"><option value="all" selected>All</option><option value="sales">Sales</option></select>
+            <select name="payment_method" class="select2"><option value="all">All</option><option value="Cash" selected>Cash</option></select>
+            <select name="expense_type" class="select2"><option value="all" selected>All</option><option value="Salary">Salary</option></select>
+            <input name="search" value="Tea & ទឹកតែ">
+        </form>` : '';
+        const reportStyle = incomeExpense ? `<style>${fs.readFileSync(path.join(fixtures, 'incomeExpense.css'), 'utf8')}</style>
+            <link rel="stylesheet" href="/admin-public/css/app.css"><link rel="stylesheet" href="/admin-public/css/select2.min.css">` : '';
         res.setHeader('Content-Type', 'text/html; charset=utf-8');
-        return res.end(`<!doctype html><html><head><meta charset="utf-8"><script src="/admin-public/js/app.js"></script></head>
-            <body><div id="report" x-data="${modules[module][0]}"><button id="export" @click="exportExcel()" :disabled="exportLoading">Export</button></div>
+        return res.end(`<!doctype html><html><head><meta charset="utf-8">${reportStyle}
+            <script src="/admin-public/js/app.js"></script>${incomeExpense ? '<script src="/admin-public/js/select2.min.js"></script><script src="/admin-public/js/jqueryUi.js"></script>' : ''}</head>
+            <body><div id="report" x-data="${modules[module][0]}">${filterForm}<button id="export" @click="exportExcel()" :disabled="exportLoading">Export</button></div>
+            ${incomeExpense ? '<script>$(' + '"select.select2"' + ').select2({width:"100%"})</script>' : ''}
             <script>window.exportAlerts=[];window.alert=message=>exportAlerts.push(message);sessionStorage.clear();</script>
             ${source}<script>Alpine.start();window.reportReady=true;</script></body></html>`);
     }
@@ -103,17 +126,43 @@ const waitFor = async check => {
 };
 const component = 'Alpine.$data(document.querySelector("#report"))';
 const query = 'from_date=2026-10-01&to_date=2026-10-18&shop_id=2&search=Tea%20%26%20%E1%9E%91%E1%9E%B9%E1%9E%80%E1%9E%8F%E1%9F%82&payment_status=Partial&pay_way=Cash&item_type=product&category_id=1&product_id=3&movement_type=stock_in&request_by=4&staff_id=5&type=deduction&status=1&year=2026&from_month=10&to_month=10';
+const incomeExpenseQuery = 'from_date=2026-10-01&to_date=2026-10-18&shop_id=2&source=all&payment_method=Cash&expense_type=all&search=Tea%20%26%20%E1%9E%91%E1%9E%B9%E1%9E%80%E1%9E%8F%E1%9F%82';
 const files = () => fs.readdirSync(downloads).filter(name => !name.endsWith('.crdownload'));
 try {
     await send('Runtime.enable');
     await send('Page.enable');
     await send('Browser.setDownloadBehavior', { behavior: 'allowAndName', downloadPath: downloads });
     for (const [module, [, routeName, counts]] of Object.entries(modules)) {
+        const activeQuery = module === 'incomeExpense' ? incomeExpenseQuery : query;
         // Full navigation gives every report a clean JS global scope.
         await evaluate('window.reportReady=false');
-        await send('Page.navigate', { url: `${origin}/page/${module}?${query}` });
+        await send('Page.navigate', { url: `${origin}/page/${module}?${activeQuery}` });
         await waitFor(() => evaluate('window.reportReady === true'));
         assert.deepEqual(await evaluate('[typeof ExcelJS.Workbook, typeof saveAs]'), ['function', 'function']);
+        if (module === 'incomeExpense') {
+            assert.equal(await evaluate('Boolean($.fn.datepicker && $("input[name=from_date]").hasClass("hasDatepicker") && $("input[name=to_date]").hasClass("hasDatepicker"))'), true);
+            const from = await evaluate('document.querySelector("input[name=from_date]").id');
+            const to = await evaluate('document.querySelector("input[name=to_date]").id');
+            assert.equal(await evaluate(`Boolean($("#${to}").datepicker("option", "minDate"))`), true);
+            assert.equal(await evaluate(`Boolean($("#${from}").datepicker("option", "maxDate"))`), true);
+            await evaluate('document.querySelector("#income-expense-from-date").closest(".filter-date-input").click()');
+            await waitFor(() => evaluate('$("#ui-datepicker-div").is(":visible")'));
+            assert.deepEqual(await evaluate('[document.querySelector("#ui-datepicker-div").classList.contains("income-expense-report-datepicker"), getComputedStyle(document.querySelector("#ui-datepicker-div")).zIndex]'), [true, '9999']);
+            assert.equal(await evaluate('Number($("#ui-datepicker-div select.ui-datepicker-month").val())'), 9);
+            await evaluate('$("#ui-datepicker-div select.ui-datepicker-month").val("8").trigger("change"); $("#ui-datepicker-div select.ui-datepicker-year").val("2025").trigger("change")');
+            assert.deepEqual(await evaluate('[Number($("#ui-datepicker-div select.ui-datepicker-month").val()), Number($("#ui-datepicker-div select.ui-datepicker-year").val())]'), [8, 2025]);
+            await evaluate('$("#ui-datepicker-div select.ui-datepicker-year").val("2026").trigger("change"); $("#ui-datepicker-div select.ui-datepicker-month").val("9").trigger("change"); $("#ui-datepicker-div td[data-handler=selectDay] a[data-date=15]").trigger("click")');
+            assert.equal(await evaluate('document.querySelector("#income-expense-from-date").value'), '2026-10-15');
+            assert.equal(await evaluate('$.datepicker.formatDate("yy-mm-dd", $("#income-expense-to-date").datepicker("option", "minDate"))'), '2026-10-15');
+            await evaluate('document.querySelector("#income-expense-to-date").closest(".filter-date-input").querySelector(".bx-calendar").click()');
+            await waitFor(() => evaluate('$("#ui-datepicker-div").is(":visible")'));
+            await evaluate('$("#ui-datepicker-div td[data-handler=selectDay] a[data-date=18]").trigger("click")');
+            assert.equal(await evaluate('document.querySelector("#income-expense-to-date").value'), '2026-10-18');
+            await evaluate('$("#income-expense-from-date").val("2026-10-01").trigger("change"); $("select[name=source]").val("sales").trigger("change")');
+            assert.equal(await evaluate(`${component}.getExportParams().get("source")`), 'sales');
+            await evaluate('$("select[name=source]").val("all").trigger("change")');
+            assert.equal(await evaluate(`${component}.getExportParams().get("page")`), null);
+        }
         for (const [index, [view, grouping]] of [['daily', 'ungrouped'], ['daily', 'grouped'], ['monthly', 'grouped'], ['monthly', 'ungrouped']].entries()) {
             if (index === 3 && ['sales', 'orderTransaction'].includes(module)) continue; // These monthly pages are grouped.
             const before = files();
@@ -123,7 +172,8 @@ try {
             const filename = files().find(name => !before.includes(name));
             const workbook = new ExcelJS.Workbook();
             await workbook.xlsx.readFile(path.join(downloads, filename));
-            const sheet = workbook.worksheets[0];
+            if (module === 'incomeExpense') assert.equal(workbook.worksheets.length, 2);
+            const sheet = workbook.worksheets[module === 'incomeExpense' ? 1 : 0];
             assert.equal(sheet.columnCount, counts[index === 3 ? 0 : index]);
             assert.equal(sheet.rowCount, 2);
             assert.equal(sheet.getCell('A1').font.bold, true);
@@ -132,7 +182,8 @@ try {
             if (module === 'staffExpense' && grouping === 'ungrouped') assert.equal(sheet.getCell('H2').value, -5);
             if (['sales', 'orderTransaction'].includes(module)) assert.equal(sheet.getCell(grouping === 'ungrouped' ? 'K2' : 'H2').value, 100);
             assert.equal(requests.at(-1).path, `/admin/report/${routeName}/report`);
-            assert.deepEqual(requests.at(-1).params, { ...Object.fromEntries(new URLSearchParams(query)), view_mode: view, grouping });
+            const expectedParams = { ...Object.fromEntries(new URLSearchParams(activeQuery)), view_mode: view, grouping };
+            assert.deepEqual(requests.at(-1).params, expectedParams);
             assert.deepEqual(await evaluate('exportAlerts'), []);
         }
         responseMode = 'empty';

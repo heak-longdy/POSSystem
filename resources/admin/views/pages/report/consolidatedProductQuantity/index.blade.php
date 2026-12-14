@@ -643,7 +643,7 @@
                                     <td class="text-center">
                                         <span class="status-badge {{ $rowStatus }}">{{ $rowStatusLabel }}</span>
                                     </td>
-                                    <td class="text-center d-print-none">
+                                    <td class="text-center d-print-none" style="text-align: end !important;">
                                         <div class="cpq-actions-group">
                                             <button type="button" class="btn-drilldown" @click="openDetailsModal({{ $row->product_id ?: 'null' }})">
                                                 <i class="bx bx-detail"></i>
@@ -917,11 +917,6 @@
                                     maxlength="1000" placeholder="{{ __('consolidated_product_quantity.payment.note_placeholder') }}"></textarea>
                             </div>
 
-                            <div class="cpq-payment-field" style="grid-column: 1 / -1;" x-id="['cpq-pay-receipt']">
-                                <label :for="$id('cpq-pay-receipt')">{{ __('consolidated_product_quantity.payment.receipt') }}</label>
-                                <input type="file" :id="$id('cpq-pay-receipt')" x-ref="paymentReceiptInput" class="cpq-input"
-                                    style="padding-top: 8px;" accept=".pdf,.jpg,.jpeg,.png,.webp">
-                            </div>
                         </div>
                     </div>
 

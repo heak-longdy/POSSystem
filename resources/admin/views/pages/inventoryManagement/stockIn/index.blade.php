@@ -749,6 +749,7 @@
                 selectedPaymentPurchase: null,
                 showAddPaymentModal: false,
                 submittingPayment: false,
+                successNoticeKey: 'stock-in-success-notice',
                 paymentForm: {
                     amount: '',
                     payment_date: moment().locale('en').format('YYYY-MM-DD'),
@@ -757,10 +758,47 @@
 
                 init() {
                     this.$nextTick(() => {
+                        try {
+                            const successNotice = sessionStorage.getItem(this.successNoticeKey);
+                            if (successNotice) {
+                                sessionStorage.removeItem(this.successNoticeKey);
+                                this.notifySuccess(successNotice);
+                            }
+                        } catch (error) {
+                            // Storage may be unavailable, so the notice could not be carried through navigation.
+                        }
                         this.initSelectShop();
                         this.initSelectSupplier();
                         this.initDatepickers();
                     });
+                },
+
+                notifySuccess(message) {
+                    if (window.iziToast && typeof window.iziToast.success === 'function') {
+                        window.iziToast.success({
+                            ...(window.property || {}),
+                            title: 'Success',
+                            message: message
+                        });
+                    } else if (window.toastr && typeof window.toastr.success === 'function') {
+                        window.toastr.success(message);
+                    }
+                },
+
+                refreshAfterSuccess(message, url) {
+                    if (window.MDI && typeof window.MDI.refreshTab === 'function') {
+                        this.notifySuccess(message);
+                        reloadData(url);
+                        return;
+                    }
+
+                    try {
+                        sessionStorage.setItem(this.successNoticeKey, message);
+                        reloadData(url);
+                    } catch (error) {
+                        this.notifySuccess(message);
+                        window.setTimeout(() => reloadData(url), 2500);
+                    }
                 },
 
                 initSelectShop() {
@@ -972,7 +1010,10 @@
                         },
                         afterClosed: (result) => {
                             if (result) {
-                                reloadData(`{{ url()->full() }}`);
+                                this.refreshAfterSuccess(
+                                    @json(__('stock_in.message.full_receive_success') ?? 'Purchase order marked as fully received and inventory updated successfully.'),
+                                    `{{ url()->full() }}`
+                                );
                             }
                         }
                     });
@@ -1002,7 +1043,10 @@
                         },
                         afterClosed: (result) => {
                             if (result) {
-                                reloadData(`{{ url()->full() }}`);
+                                this.refreshAfterSuccess(
+                                    @json(__('stock_in.message.paid_success') ?? 'Purchase order marked as paid successfully.'),
+                                    `{{ url()->full() }}`
+                                );
                             }
                         }
                     });
@@ -1098,8 +1142,9 @@
                         const data = await response.json();
 
                         if (response.ok && (data.status === 200 || data.message === 'success' || !data.error)) {
+                            const successMessage = data.message || @json(__('stock_in.message.payment_success') ?? 'Payment recorded successfully.');
                             this.closeAddPaymentModal();
-                            reloadData(`{{ url()->full() }}`);
+                            this.refreshAfterSuccess(successMessage, `{{ url()->full() }}`);
                         } else {
                             const errMsg = data.error || data.message || (data.errors ? Object.values(data.errors).flat().join('\n') : 'Failed to record payment.');
                             alert(errMsg);

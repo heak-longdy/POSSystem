@@ -232,6 +232,18 @@ return [
                 'icon' => 'bx-trending-up',
                 'dropDown' => 'disable',
             ],
+            [
+                'type'  => 'single',
+                'active' => 'admin/report/income-expense,admin/report/income-expense/*',
+                'path' => 'admin/report/income-expense/daily',
+                'permission' => ['report-income-expense-view'],
+                'name' => [
+                    'en' => 'Income and Expense Report',
+                    'km' => 'របាយការណ៍ចំណូល និងចំណាយ',
+                ],
+                'icon' => 'bx-transfer-alt',
+                'dropDown' => 'disable',
+            ],
         ]
     ],
 

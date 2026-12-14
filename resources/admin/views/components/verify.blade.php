@@ -90,6 +90,20 @@
                 }
                 cb(urlRute);
             },
+            notifySuccess(message) {
+                if (typeof window.iziToast?.success === 'function') {
+                    window.iziToast.success({
+                        title: (window.workspaceTranslations && window.workspaceTranslations.success) || 'Success',
+                        message: message,
+                        position: 'topCenter',
+                        timeout: 3000,
+                        animateInside: true,
+                        transitionIn: 'fadeIn',
+                        progressBarEasing: 'linear',
+                        pauseOnHover: true
+                    });
+                }
+            },
             notifyError(message) {
                 if (typeof this.data?.onError === 'function') {
                     this.data.onError(message);
@@ -137,6 +151,9 @@
                         }).then((res) => {
                             const isSuccess = (res.data?.message === "success" || res.data?.status == 200) && res.data?.message !== "unsuccess" && !res.data?.error;
                             if (isSuccess) {
+                                if (res.data?.successMessage) {
+                                    this.notifySuccess(res.data.successMessage);
+                                }
                                 this.$store?.confirmDialog?.close(true);
                             } else {
                                 const message = res.data?.error || res.data?.message || this.data?.requestFailed || this.labels.requestFailed;

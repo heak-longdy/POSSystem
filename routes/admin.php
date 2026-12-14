@@ -47,6 +47,7 @@ use App\Http\Controllers\Admin\Report\OtherIncomeReportController;
 use App\Http\Controllers\Admin\Report\CustomerRemainingAmountReportController;
 use App\Http\Controllers\Admin\Report\ConsolidatedProductQuantityReportController;
 use App\Http\Controllers\Admin\Report\StockOnHandReportController;
+use App\Http\Controllers\Admin\Report\IncomeExpenseReportController;
 use App\Http\Controllers\Admin\OtherIncomeController;
 use App\Http\Controllers\Admin\OtherIncomeCategoryController;
 
@@ -535,6 +536,18 @@ Route::middleware(['AdminGuard', \App\Http\Middleware\CheckAdminPermission::clas
             Route::get('monthly', [OtherIncomeReportController::class, 'monthly'])->name('monthly');
             Route::get('report', [OtherIncomeReportController::class, 'report'])->name('report');
             Route::get('details/{period}', [OtherIncomeReportController::class, 'details'])->name('details');
+        });
+
+        // Report Management - Income and Expense Report
+        Route::group([
+            'prefix' => 'report/income-expense',
+            'as'     => 'report-income-expense-',
+        ], function () {
+            Route::get('/', [IncomeExpenseReportController::class, 'index'])->name('index');
+            Route::get('daily', [IncomeExpenseReportController::class, 'daily'])->name('daily');
+            Route::get('monthly', [IncomeExpenseReportController::class, 'monthly'])->name('monthly');
+            Route::get('report', [IncomeExpenseReportController::class, 'report'])->name('report');
+            Route::get('details/{period}', [IncomeExpenseReportController::class, 'details'])->name('details');
         });
     });
 

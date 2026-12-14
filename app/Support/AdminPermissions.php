@@ -187,6 +187,7 @@ class AdminPermissions
         'admin-report-stock-on-hand-report' => 'report-stock-on-hand-excel',
         'admin-report-staff-expense-report' => 'report-staff-expense-excel',
         'admin-report-other-income-report' => 'report-other-income-excel',
+        'admin-report-income-expense-report' => 'report-income-expense-excel',
         'admin-report-customer-remaining-amount-report' => 'report-sales-excel',
         'admin-report-product-report' => 'product-excel',
         'admin-report-shop-report' => 'shop-view',
@@ -214,6 +215,7 @@ class AdminPermissions
         'report-stock-on-hand' => 'report-stock-on-hand',
         'report-staff-expense' => 'report-staff-expense',
         'report-other-income' => 'report-other-income',
+        'report-income-expense' => 'report-income-expense',
         'report-customer-remaining-amount' => 'report-sales',
     ];
 
