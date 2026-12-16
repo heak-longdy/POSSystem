@@ -85,3 +85,11 @@ Whenever working on report modules or Excel export functionality across any repo
 - **Local & Production Reliability:** Use registered named routes (`admin-report-{module}-report`), load local assets via `@include('admin::pages.report.partials.excel-assets')` (no CDNs), and use `@include('admin::pages.report.partials.excel-request')` for robust handling of session expirations, route 404s, permission 403s, and server errors.
 - **Scope Control:** Modify only the requested report pages and components. Never alter unrelated modules or global styles.
 
+## Dynamic User Permission Page Rules
+
+Whenever adding or changing an admin menu/module permission, or changing the User Management permission page, you MUST read and follow [Dynamic User Permission Page Rules](.agents/rules/user-permission-standards.md).
+
+- Add module permissions through the existing permission catalog and seeding/synchronization flow so they appear dynamically under **User Management → Permissions**.
+- Connect the menu item to the module’s view permission and use the existing per-user assignment flow; do not hard-code module controls in the permission page.
+- Use the standard CRUD permission mapping. Do NOT modify `app/Support/AdminPermissions.php`.
+

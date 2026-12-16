@@ -108,9 +108,29 @@ class OrderBulkPrintController extends Controller
 
         $ids = $query->orderBy('id', 'desc')->pluck('id')->all();
 
+        $logoIds = [];
+        if (\Illuminate\Support\Facades\Schema::hasColumn('shops', 'image')) {
+            $logoIds = (clone $query)
+                ->whereHas('shop', function ($q) {
+                    $q->whereNotNull('image')->where('image', '!=', '');
+                })
+                ->orderBy('id', 'desc')
+                ->pluck('id')
+                ->all();
+        } elseif (\Illuminate\Support\Facades\Schema::hasColumn('shops', 'image_url')) {
+            $logoIds = (clone $query)
+                ->whereHas('shop', function ($q) {
+                    $q->whereNotNull('image_url')->where('image_url', '!=', '');
+                })
+                ->orderBy('id', 'desc')
+                ->pluck('id')
+                ->all();
+        }
+
         return response()->json([
             'success' => true,
             'ids' => $ids,
+            'logo_ids' => $logoIds,
             'count' => count($ids),
             'over_limit' => false,
         ]);
@@ -127,6 +147,9 @@ class OrderBulkPrintController extends Controller
                 $req->document_type,
                 $req->print_locale
             );
+
+            $data['hasExplicitShowLogo'] = $req->has('show_logo');
+            $data['initialShowLogo'] = $req->has('show_logo') ? $req->boolean('show_logo') : true;
 
             return view('admin::pages.order-bulk-print.preview', $data);
         } catch (ValidationException $e) {

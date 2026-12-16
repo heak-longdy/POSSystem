@@ -333,6 +333,95 @@
         box-shadow: 0 1px 4px #233b6026;
     }
 
+    .order-details-refresh .print-logo-switch-box {
+        display: inline-flex;
+        align-items: center;
+        min-height: 40px;
+        gap: 10px;
+    }
+
+    .order-details-refresh .print-logo-label {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--detail-muted);
+        white-space: nowrap;
+    }
+
+    .order-details-refresh .print-logo-label svg {
+        width: 15px;
+        height: 15px;
+        stroke-width: 2;
+        color: #3C91E6;
+        flex-shrink: 0;
+    }
+
+    .order-details-refresh .print-logo-toggle-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 36px;
+        padding: 4px 12px 4px 6px;
+        border: 1px solid #e1e8f1;
+        border-radius: 30px !important;
+        background: #edf1f7;
+        color: #42536b;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background-color .18s ease, border-color .18s ease, color .18s ease;
+        white-space: nowrap;
+        line-height: 1.3;
+    }
+
+    .order-details-refresh .print-logo-toggle-btn:hover {
+        border-color: #bdcde0;
+    }
+
+    .order-details-refresh .print-logo-toggle-btn.is-on {
+        background: #eef5fd;
+        border-color: #c5dcf7;
+        color: #2468ae;
+    }
+
+    .order-details-refresh .print-logo-track {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        width: 34px;
+        height: 20px;
+        border-radius: 999px;
+        background: #cbd5e1;
+        transition: background-color .18s ease;
+        flex-shrink: 0;
+    }
+
+    .order-details-refresh .print-logo-toggle-btn.is-on .print-logo-track {
+        background: var(--detail-blue);
+    }
+
+    .order-details-refresh .print-logo-thumb {
+        position: absolute;
+        left: 2px;
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        background: #ffffff;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.25);
+        transition: transform .18s ease;
+    }
+
+    .order-details-refresh .print-logo-toggle-btn.is-on .print-logo-thumb {
+        transform: translateX(14px);
+    }
+
+    .order-details-refresh .print-logo-state {
+        min-width: 34px;
+        text-align: left;
+    }
+
     .order-details-refresh .detail-kpi-grid {
         grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 18px;
@@ -841,7 +930,8 @@
             align-items: stretch;
         }
 
-        .order-details-refresh .print-lang-switch-box {
+        .order-details-refresh .print-lang-switch-box,
+        .order-details-refresh .print-logo-switch-box {
             flex-wrap: wrap;
             width: 100%;
             justify-content: space-between;
@@ -918,7 +1008,10 @@
         }
 
         .order-details-refresh .btn-system,
-        .order-details-refresh .btn-system-sm {
+        .order-details-refresh .btn-system-sm,
+        .order-details-refresh .print-logo-toggle-btn,
+        .order-details-refresh .print-logo-track,
+        .order-details-refresh .print-logo-thumb {
             transition: none !important;
         }
 

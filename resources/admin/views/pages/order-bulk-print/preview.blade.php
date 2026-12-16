@@ -30,6 +30,13 @@
     $selectToPrintMsg = ($isDeliverySlip || $isDeliverySlipV1 || $isDeliverySlipV2)
         ? __('order_bulk_print.preview.select_to_print_slip')
         : __('order_bulk_print.preview.select_to_print');
+    $hasInvoiceLogo = $isInvoice && collect($items ?? [])->contains(fn ($item) => !empty($item['order']?->shop?->image_url));
+    $hasExplicitShowLogo = (bool) ($hasExplicitShowLogo ?? request()->has('show_logo'));
+    $initialShowLogo = isset($initialShowLogo)
+        ? (bool) $initialShowLogo
+        : (isset($showLogo)
+            ? (bool) $showLogo
+            : (filter_var(request()->query('show_logo', '1'), FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) ?? true));
 @endphp
 
 @section('title')
@@ -260,6 +267,95 @@
             display: flex;
             align-items: center;
             gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .preview-logo-toggle-wrap {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 7px;
+            padding: 3px 4px 3px 10px;
+            height: 36px;
+            box-sizing: border-box;
+        }
+
+        .preview-logo-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 12px;
+            font-weight: 600;
+            color: #cbd5e1;
+            white-space: nowrap;
+        }
+
+        .preview-logo-label svg {
+            width: 14px;
+            height: 14px;
+            color: #38bdf8;
+            flex-shrink: 0;
+        }
+
+        .preview-logo-toggle-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 4px 10px 4px 5px;
+            border-radius: 5px;
+            border: none;
+            background: #1e293b;
+            color: #94a3b8;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            min-width: auto !important;
+            height: 28px;
+            line-height: 1;
+            white-space: nowrap;
+        }
+
+        .preview-logo-toggle-btn.is-on {
+            background: #2563eb;
+            color: #ffffff;
+        }
+
+        .preview-logo-track {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            width: 28px;
+            height: 16px;
+            border-radius: 999px;
+            background: #475569;
+            transition: background-color 0.15s ease;
+            flex-shrink: 0;
+        }
+
+        .preview-logo-toggle-btn.is-on .preview-logo-track {
+            background: rgba(255, 255, 255, 0.35);
+        }
+
+        .preview-logo-thumb {
+            position: absolute;
+            left: 2px;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #ffffff;
+            transition: transform 0.15s ease;
+        }
+
+        .preview-logo-toggle-btn.is-on .preview-logo-thumb {
+            transform: translateX(12px);
+        }
+
+        .preview-logo-state {
+            min-width: 30px;
+            text-align: left;
         }
 
         .zoom-controls {
@@ -882,7 +978,7 @@
         }
     </style>
 
-    <div class="bulk-preview-wrapper" id="bulkPrintPreviewApp" x-data="orderBulkPrintPreview()" x-cloak>
+    <div class="bulk-preview-wrapper{{ $initialShowLogo ? '' : ' print-hide-logo' }}" id="bulkPrintPreviewApp" x-data="orderBulkPrintPreview()" :class="{ 'print-hide-logo': !showInvoiceLogo }" x-cloak>
         @if (!empty($error) || (!$isConsolidated && empty($items)) || ($isConsolidated && !isset($consolidatedProducts)))
             <div class="preview-error-card">
                 <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin: 0 auto 16px auto; display: block;">
@@ -960,6 +1056,32 @@
                 </div>
 
                 <div class="toolbar-controls">
+                    @if ($hasInvoiceLogo)
+                        <div class="preview-logo-toggle-wrap" title="{{ __('order_bulk_print.preview.toggle_logo_hint') }}">
+                            <span class="preview-logo-label">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                                    <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                                    <polyline points="21 15 16 10 5 21"></polyline>
+                                </svg>
+                                <span>{{ __('order_bulk_print.preview.invoice_logo') }}:</span>
+                            </span>
+                            <button type="button"
+                                    class="preview-logo-toggle-btn"
+                                    role="switch"
+                                    aria-label="{{ __('order_bulk_print.preview.invoice_logo') }}"
+                                    :aria-checked="showInvoiceLogo.toString()"
+                                    :class="{ 'is-on': showInvoiceLogo }"
+                                    @click="toggleInvoiceLogo()">
+                                <span class="preview-logo-track" aria-hidden="true">
+                                    <span class="preview-logo-thumb"></span>
+                                </span>
+                                <span class="preview-logo-state"
+                                      x-text="showInvoiceLogo ? @js(__('order_bulk_print.preview.show_logo')) : @js(__('order_bulk_print.preview.hide_logo'))"></span>
+                            </button>
+                        </div>
+                    @endif
+
                     <div class="zoom-controls">
                         <button type="button" class="btn-zoom" @click="adjustZoom(-0.1)" title="{{ __('order_bulk_print.preview.zoom_out') }}">−</button>
                         <button type="button" class="btn-zoom" @click="resetZoom()" title="{{ __('order_bulk_print.preview.fit_width') }}" x-text="Math.round(scale * 100) + '%'"></button>
@@ -1143,6 +1265,7 @@
                                         'customerPhone' => $item['customerPhone'],
                                         'customerAddress' => $item['customerAddress'],
                                         'printAreaId' => $item['printAreaId'],
+                                        'showLogo' => true,
                                     ])
                                 @elseif ($isDeliverySlipV2)
                                     @include('admin::pages.order.invoice-template-02-v2', [
@@ -1153,6 +1276,7 @@
                                         'customerPhone' => $item['customerPhone'],
                                         'customerAddress' => $item['customerAddress'],
                                         'printAreaId' => $item['printAreaId'],
+                                        'showLogo' => true,
                                     ])
                                 @else
                                     @include('admin::pages.order.invoice-template-02-v1', [
@@ -1163,6 +1287,7 @@
                                         'customerPhone' => $item['customerPhone'],
                                         'customerAddress' => $item['customerAddress'],
                                         'printAreaId' => $item['printAreaId'],
+                                        'showLogo' => true,
                                     ])
                                 @endif
                             </div>
@@ -1178,12 +1303,19 @@
         @endif
     </div>
 
+    @include('admin::pages.order.partials.invoice-logo-preference')
     <script>
         function orderBulkPrintPreview() {
+            const hasExplicitShowLogo = @json($hasExplicitShowLogo);
+            const initialServerShowLogo = @json($initialShowLogo);
+            const initialShowLogo = hasExplicitShowLogo
+                ? initialServerShowLogo
+                : window.$invoiceLogoPreference.read();
             return {
                 scale: 1,
                 isReady: false,
                 isPrinting: false,
+                showInvoiceLogo: initialShowLogo,
                 invoiceIds: [],
                 selectedInvoiceIds: [],
                 activeInvoiceId: null,
@@ -1326,11 +1458,40 @@
                     this.scale = 1;
                 },
 
+                toggleInvoiceLogo() {
+                    this.showInvoiceLogo = window.$invoiceLogoPreference.write(!this.showInvoiceLogo);
+
+                    if (window.MDI && Array.isArray(window.MDI.tabs)) {
+                        const tabKey = this.$root.closest('.workspace-tab-pane')?.getAttribute('data-tab-key');
+                        const tab = tabKey ? window.MDI.tabs.find(t => t.key === tabKey) : null;
+                        if (tab && tab.url) {
+                            try {
+                                const parsed = new URL(tab.url, window.location.origin);
+                                if (parsed.searchParams.has('show_logo')) {
+                                    parsed.searchParams.set('show_logo', this.showInvoiceLogo ? '1' : '0');
+                                    tab.url = parsed.pathname + parsed.search;
+                                }
+                            } catch (e) {}
+                        }
+                    }
+
+                    try {
+                        const current = new URL(window.location.href);
+                        if (current.searchParams.has('show_logo')) {
+                            current.searchParams.set('show_logo', this.showInvoiceLogo ? '1' : '0');
+                            window.history.replaceState({}, '', current.pathname + current.search);
+                        }
+                    } catch (e) {}
+                },
+
                 init() {
                     // Read this preview's documents locally; other MDI tabs may use the same component.
                     this.invoiceIds = Array.from(this.$root.querySelectorAll('.bulk-invoice-item'), item => item.dataset.invoiceId);
                     this.selectedInvoiceIds = [...this.invoiceIds];
                     this.activeInvoiceId = this.invoiceIds[0] ?? null;
+                    this._logoCleanup = window.$invoiceLogoPreference.subscribe(this, (val) => {
+                        this.showInvoiceLogo = val;
+                    });
                     this.$nextTick(() => {
                         this.removeInternalScroll();
                         this.checkAssetsReady();
@@ -1339,6 +1500,7 @@
 
                     if (typeof this.$cleanup === 'function') {
                         this.$cleanup(() => {
+                            if (this._logoCleanup) this._logoCleanup();
                             if (this._scrollHandler) {
                                 window.removeEventListener('scroll', this._scrollHandler, { capture: true });
                             }
@@ -1383,8 +1545,8 @@
                         await Promise.all(images.map(img => {
                             if (img.complete) return Promise.resolve();
                             return new Promise(resolve => {
-                                img.onload = resolve;
-                                img.onerror = resolve;
+                                img.addEventListener('load', resolve, { once: true });
+                                img.addEventListener('error', resolve, { once: true });
                             });
                         }));
                     } catch (e) {

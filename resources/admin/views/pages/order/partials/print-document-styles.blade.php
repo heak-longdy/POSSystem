@@ -33,6 +33,11 @@
             object-fit: contain;
         }
 
+        .inv-logo-hidden .inv-shop-logo-img,
+        .print-hide-logo .inv-shop-logo-img {
+            display: none !important;
+        }
+
         .inv-coca-logo {
             display: inline-flex;
             align-items: center;

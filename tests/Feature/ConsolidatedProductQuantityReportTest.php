@@ -102,7 +102,12 @@ class ConsolidatedProductQuantityReportTest extends TestCase
     public function test_quantities_are_consolidated_and_order_totals_are_distinct(): void
     {
         $data = $this->export()->assertOk()->assertJsonCount(2, 'rows')->json();
-        $this->assertEquals(['product_count' => 2, 'order_count' => 2, 'shop_count' => 2, 'total_quantity' => 16, 'total_amount' => 36, 'total_income_amount' => 36, 'total_paid_amount' => 0, 'outstanding_balance' => 36], $data['summary']);
+        $this->assertEquals(['product_count' => 2, 'order_count' => 2, 'shop_count' => 2, 'total_quantity' => 16, 'total_amount' => 36, 'total_income_amount' => 36], $data['summary']);
+        $this->assertArrayNotHasKey('total_paid_amount', $data['summary']);
+        $this->assertArrayNotHasKey('outstanding_balance', $data['summary']);
+        $this->assertArrayNotHasKey('total_paid_amount', $data['rows'][0]);
+        $this->assertArrayNotHasKey('outstanding_balance', $data['rows'][0]);
+        $this->assertArrayNotHasKey('payment_status', $data['rows'][0]);
         $this->assertEquals(27, $data['rows'][0]['total_amount']);
         $this->assertEquals(9, $data['rows'][1]['total_amount']);
         $this->assertEquals(27, $data['rows'][0]['total_income_amount']);
@@ -248,8 +253,23 @@ class ConsolidatedProductQuantityReportTest extends TestCase
 
     public function test_view_renders_in_both_languages_and_permissions_seed_idempotently(): void
     {
+        $moduleId = DB::table('module_permissions')->where('name', 'Consolidated Product Quantity')->value('id');
+        $obsoletePermId = DB::table('permissions')->insertGetId([
+            'name' => 'report-consolidated-product-quantity-payment',
+            'guard_name' => 'web',
+            'display_name' => 'Payment',
+            'module_id' => $moduleId,
+        ]);
+        DB::table('model_has_permissions')->insert([
+            'permission_id' => $obsoletePermId,
+            'model_id' => 1,
+            'model_type' => User::class,
+        ]);
+
         (new ConsolidatedProductQuantityPermissionSeeder())->run();
-        $this->assertEquals(3, DB::table('permissions')->where('name', 'like', 'report-consolidated-product-quantity-%')->count());
+        $this->assertEquals(2, DB::table('permissions')->where('name', 'like', 'report-consolidated-product-quantity-%')->count());
+        $this->assertFalse(DB::table('permissions')->where('name', 'report-consolidated-product-quantity-payment')->exists());
+        $this->assertFalse(DB::table('model_has_permissions')->where('permission_id', $obsoletePermId)->exists());
         $data = app(ConsolidatedProductQuantityReportController::class)->index(Request::create(self::URL, 'GET', $this->filters()))->getData();
         $source = file_get_contents(resource_path('admin/views/pages/report/consolidatedProductQuantity/index.blade.php'));
         $source = preg_replace('/^@(extends|section|stop).*$/m', '', $source);
@@ -267,10 +287,51 @@ class ConsolidatedProductQuantityReportTest extends TestCase
             $this->assertStringContainsString(__('consolidated_product_quantity.actions'), $html);
             $this->assertStringContainsString(__('consolidated_product_quantity.view_details'), $html);
             $this->assertStringContainsString('openDetailsModal(1)', $html);
+            $this->assertStringNotContainsString('openPaymentModal', $html);
+            $this->assertStringNotContainsString('openHistoryModal', $html);
+            $this->assertStringNotContainsString('name="payment_status"', $html);
+            $this->assertStringNotContainsString('Total Paid', $html);
+            $this->assertStringNotContainsString('Outstanding Balance', $html);
+            $this->assertStringNotContainsString('Payment Status', $html);
             $this->assertStringNotContainsString('view_order_item_details', $html);
             $this->assertStringNotContainsString('View Order Item Details', $html);
             $this->assertStringNotContainsString('consolidated_product_quantity.', $html);
         }
+    }
+
+    public function test_payment_routes_and_cleanup_migration_are_removed_cleanly(): void
+    {
+        $this->assertFalse(\Illuminate\Support\Facades\Route::has('admin-report-consolidated-product-quantity-payment-history'));
+        $this->assertFalse(\Illuminate\Support\Facades\Route::has('admin-report-consolidated-product-quantity-store-payment'));
+        $this->assertFalse(\Illuminate\Support\Facades\Route::has('admin-report-consolidated-product-quantity-delete-payment'));
+
+        $this->getJson(self::URL . '/payments')->assertNotFound();
+        $this->postJson(self::URL . '/payments')->assertNotFound();
+        $this->deleteJson(self::URL . '/payments/1')->assertNotFound();
+
+        // Simulate a database where the earlier supplier payment migration and permission had been applied.
+        (require database_path('migrations/2026_10_26_000001_create_other_income_categories_table.php'))->up();
+        (require database_path('migrations/2026_10_26_000002_create_other_incomes_table.php'))->up();
+        (require database_path('migrations/2026_10_26_000003_create_other_income_payments_table.php'))->up();
+        (require database_path('migrations/2026_12_11_000001_create_consolidated_product_income_payment_tables.php'))->up();
+        DB::table('permissions')->insert([
+            'name' => 'report-consolidated-product-quantity-payment',
+            'guard_name' => 'web',
+            'display_name' => 'Payment',
+            'module_id' => DB::table('module_permissions')->where('name', 'Consolidated Product Quantity')->value('id'),
+        ]);
+
+        $this->assertTrue(Schema::hasTable('consolidated_product_income_settlements'));
+        $this->assertTrue(Schema::hasTable('consolidated_product_income_payments'));
+        $this->assertTrue(Schema::hasColumns('other_incomes', ['source_type', 'source_id']));
+
+        (require database_path('migrations/2026_12_14_000001_drop_consolidated_product_income_payment_tables.php'))->up();
+
+        $this->assertFalse(Schema::hasTable('consolidated_product_income_settlements'));
+        $this->assertFalse(Schema::hasTable('consolidated_product_income_payments'));
+        $this->assertFalse(Schema::hasColumn('other_incomes', 'source_type'));
+        $this->assertFalse(Schema::hasColumn('other_incomes', 'source_id'));
+        $this->assertFalse(DB::table('permissions')->where('name', 'report-consolidated-product-quantity-payment')->exists());
     }
 
     public function test_details_route_returns_json_for_product_order_items(): void

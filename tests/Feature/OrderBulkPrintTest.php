@@ -38,6 +38,9 @@ class OrderBulkPrintTest extends TestCase
                 $table->string('city')->nullable();
                 $table->string('address')->nullable();
                 $table->string('nick_name')->nullable();
+                if ($name === 'shops') {
+                    $table->text('image')->nullable();
+                }
                 $table->string('image_url')->nullable();
                 $table->boolean('status')->default(true);
                 if ($name === 'products') {
@@ -753,5 +756,87 @@ class OrderBulkPrintTest extends TestCase
         $response->assertSee('$75.00');
         $response->assertSee('$36.00');
         $response->assertSee('$129.00');
+    }
+
+    public function test_bulk_print_index_and_selection_track_orders_with_shop_logo(): void
+    {
+        $logoShop = Shop::create(['name' => 'Logo Shop', 'image' => '/shops/logo.png', 'status' => 1]);
+        $plainShop = Shop::create(['name' => 'Plain Shop', 'image' => null, 'status' => 1]);
+
+        $orderWithLogo = $this->createOrder(['shop_id' => $logoShop->id, 'invoice_number' => 'INV-LOGO-01']);
+        $orderWithoutLogo = $this->createOrder(['shop_id' => $plainShop->id, 'invoice_number' => 'INV-PLAIN-01']);
+
+        $this->actingAs($this->permittedUser);
+
+        $indexRes = $this->get(route('admin-order-bulk-print-index'))->assertOk();
+        $indexRes->assertSee('data-order-id="' . $orderWithLogo->id . '"', false);
+        $indexRes->assertSee('data-has-logo="1"', false);
+        $indexRes->assertSee('data-order-id="' . $orderWithoutLogo->id . '"', false);
+        $indexRes->assertSee('data-has-logo="0"', false);
+        $indexRes->assertSee('bulk-logo-toggle-btn', false);
+
+        $selectionRes = $this->postJson(route('admin-order-bulk-print-selection', ['status' => 'all']))->assertOk();
+        $selectionRes->assertJson([
+            'success' => true,
+            'count' => 2,
+        ]);
+        $this->assertEqualsCanonicalizing([$orderWithLogo->id], $selectionRes->json('logo_ids'));
+    }
+
+    public function test_bulk_print_preview_shows_logo_toggle_only_for_invoices_with_logo_and_respects_show_logo_param(): void
+    {
+        $logoShop = Shop::create(['name' => 'Logo Shop', 'image' => '/shops/logo.png', 'status' => 1]);
+        $plainShop = Shop::create(['name' => 'Plain Shop', 'image' => null, 'status' => 1]);
+
+        $orderWithLogo = $this->createOrder(['shop_id' => $logoShop->id, 'invoice_number' => 'INV-PREVIEW-LOGO']);
+        $orderWithoutLogo = $this->createOrder(['shop_id' => $plainShop->id, 'invoice_number' => 'INV-PREVIEW-PLAIN']);
+
+        $this->actingAs($this->permittedUser);
+
+        // Invoice preview with logo (default show_logo = true)
+        $resShow = $this->post(route('admin-order-bulk-print-preview'), [
+            'document_type' => 'invoice',
+            'print_locale' => 'en',
+            'order_ids' => [$orderWithLogo->id],
+        ])->assertOk();
+        $resShow->assertSee('preview-logo-toggle-btn', false);
+        $resShow->assertSee('inv-shop-logo-img', false);
+        $resShow->assertDontSee('class="bulk-preview-wrapper print-hide-logo"', false);
+
+        // Invoice preview with logo explicitly hidden via show_logo=0
+        $resHide = $this->post(route('admin-order-bulk-print-preview'), [
+            'document_type' => 'invoice',
+            'print_locale' => 'en',
+            'show_logo' => '0',
+            'order_ids' => [$orderWithLogo->id],
+        ])->assertOk();
+        $resHide->assertSee('preview-logo-toggle-btn', false);
+        $resHide->assertSee('class="bulk-preview-wrapper print-hide-logo"', false);
+
+        // Invoice preview when NO selected order has a logo -> toggle hidden
+        $resPlain = $this->post(route('admin-order-bulk-print-preview'), [
+            'document_type' => 'invoice',
+            'print_locale' => 'en',
+            'order_ids' => [$orderWithoutLogo->id],
+        ])->assertOk();
+        $resPlain->assertDontSee('class="preview-logo-toggle-wrap"', false);
+
+        // Delivery slip & consolidated previews do not include logos -> toggle hidden
+        foreach (['delivery_slip', 'delivery_slip_v2', 'consolidated'] as $docType) {
+            $resOther = $this->post(route('admin-order-bulk-print-preview'), [
+                'document_type' => $docType,
+                'print_locale' => 'en',
+                'order_ids' => [$orderWithLogo->id],
+            ])->assertOk();
+            $resOther->assertDontSee('class="preview-logo-toggle-wrap"', false);
+        }
+
+        // Invalid show_logo parameter fails validation
+        $this->post(route('admin-order-bulk-print-preview'), [
+            'document_type' => 'invoice',
+            'print_locale' => 'en',
+            'show_logo' => 'invalid_bool',
+            'order_ids' => [$orderWithLogo->id],
+        ])->assertSessionHasErrors(['show_logo']);
     }
 }

@@ -7,7 +7,7 @@ $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
 config(['database.default' => 'sqlite', 'database.connections.sqlite.database' => ':memory:']);
 $app->setLocale('en');
 $app->instance('request', Illuminate\Http\Request::create('http://localhost/admin/report/sales/daily'));
-foreach (['sales' => 'sales', 'orderTransaction' => 'order-transaction', 'inventoryMovement' => 'inventory-movement', 'staffExpense' => 'staff-expense', 'incomeExpense' => 'incomeExpense'] as $view => $module) {
+foreach (['sales' => 'sales', 'orderTransaction' => 'order-transaction', 'inventoryMovement' => 'inventory-movement', 'staffExpense' => 'staff-expense', 'incomeExpense' => 'income-expense'] as $view => $module) {
     $source = file_get_contents('resources/admin/views/pages/report/' . $view . '/index.blade.php');
     $source = explode("@section('script')", $source, 2)[1];
     $source = preg_replace('/^@stop\s*$/m', '', $source);

@@ -453,9 +453,6 @@ Route::middleware(['AdminGuard', \App\Http\Middleware\CheckAdminPermission::clas
             Route::get('/', [ConsolidatedProductQuantityReportController::class, 'index'])->name('index');
             Route::get('report', [ConsolidatedProductQuantityReportController::class, 'report'])->name('report');
             Route::get('details', [ConsolidatedProductQuantityReportController::class, 'details'])->name('details');
-            Route::get('payments', [ConsolidatedProductQuantityReportController::class, 'paymentHistory'])->name('payment-history');
-            Route::post('payments', [ConsolidatedProductQuantityReportController::class, 'storePayment'])->name('store-payment');
-            Route::delete('payments/{paymentId}', [ConsolidatedProductQuantityReportController::class, 'deletePayment'])->name('delete-payment');
         });
 
         // Report Management - Sales Report

@@ -121,7 +121,6 @@
         .income-expense-report-wrapper .btn-view-details:hover { border-color: #2563eb !important; background: #2563eb; color: #fff !important; }
         .income-expense-report-wrapper .source-badge { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 20px; background: #dbeafe; color: #1e40af; font-size: 11px; font-weight: 600; white-space: nowrap; }
         .income-expense-report-wrapper .source-badge.staff_expense { background: #fef3c7; color: #92400e; }
-        .income-expense-report-wrapper .source-badge.stock_purchase { background: #fee2e2; color: #b91c1c; }
         .income-expense-report-wrapper .source-badge.other_income { background: #dcfce7; color: #166534; }
         .income-expense-report-wrapper .money-positive { color: #059669 !important; font-weight: 600; }
         .income-expense-report-wrapper .money-negative { color: #dc2626 !important; font-weight: 600; }
@@ -193,8 +192,6 @@
         </div>
 
         <div class="content-body" style="padding: 16px 20px 24px;">
-            <div class="alert alert-info mb-3"><i class="bx bx-info-circle mr-2" aria-hidden="true"></i>{{ __('income_expense_report.cash_basis_note') }}</div>
-
             <div class="report-filter-panel">
                 <form id="{{ $formId }}" x-ref="filterForm" data-income-expense-filter-form method="GET"
                     action="{{ route($viewMode === 'daily' ? 'admin-report-income-expense-daily' : 'admin-report-income-expense-monthly') }}">
@@ -337,11 +334,14 @@
             </div>
 
             <div class="kpi-grid">
-                <div class="kpi-card"><div class="kpi-icon-wrap success"><i class="bx bx-trending-up"></i></div><div class="kpi-info"><div class="kpi-title">{{ __('income_expense_report.kpi.total_income') }}</div><div class="kpi-value">${{ number_format($summary['total_income'], 2) }}</div><div class="kpi-sub">{{ number_format($summary['transactions_count']) }} {{ __('income_expense_report.kpi.transactions') }}</div></div></div>
-                <div class="kpi-card"><div class="kpi-icon-wrap warning"><i class="bx bx-user-minus"></i></div><div class="kpi-info"><div class="kpi-title">{{ __('income_expense_report.kpi.staff_expenses') }}</div><div class="kpi-value">${{ number_format($summary['staff_expenses'], 2) }}</div><div class="kpi-sub">{{ __('income_expense_report.kpi.staff_deduction_note') }}</div></div></div>
-                <div class="kpi-card"><div class="kpi-icon-wrap danger"><i class="bx bx-package"></i></div><div class="kpi-info"><div class="kpi-title">{{ __('income_expense_report.kpi.stock_purchases') }}</div><div class="kpi-value">${{ number_format($summary['stock_purchase_expenses'], 2) }}</div><div class="kpi-sub">{{ __('income_expense_report.source.stock_purchase') }}</div></div></div>
-                <div class="kpi-card"><div class="kpi-icon-wrap warning"><i class="bx bx-wallet"></i></div><div class="kpi-info"><div class="kpi-title">{{ __('income_expense_report.kpi.total_outflow') }}</div><div class="kpi-value">${{ number_format($summary['total_expenses'], 2) }}</div><div class="kpi-sub">{{ __('income_expense_report.kpi.transactions') }}: {{ number_format($summary['source_counts']['staff_expense'] + $summary['source_counts']['stock_purchase']) }}</div></div></div>
-                <div class="kpi-card"><div class="kpi-icon-wrap primary"><i class="bx bx-transfer"></i></div><div class="kpi-info"><div class="kpi-title">{{ __('income_expense_report.kpi.net_cash_movement') }}</div><div class="kpi-value {{ $summary['net_cash_movement'] < 0 ? 'money-negative' : 'money-positive' }}">${{ number_format($summary['net_cash_movement'], 2) }}</div><div class="kpi-sub">{{ __('income_expense_report.kpi.total_income') }} − {{ __('income_expense_report.kpi.total_outflow') }}</div></div></div>
+                @php
+                    $fmtMoney = fn ($val) => ((float) $val < 0 ? '-$' : '$') . number_format(abs((float) $val), 2);
+                @endphp
+                <div class="kpi-card"><div class="kpi-icon-wrap primary"><i class="bx bx-cart-alt"></i></div><div class="kpi-info"><div class="kpi-title">{{ __('income_expense_report.kpi.order_income') }}</div><div class="kpi-value {{ $summary['order_income'] < 0 ? 'money-negative' : '' }}">{{ $fmtMoney($summary['order_income']) }}</div><div class="kpi-sub">{{ __('income_expense_report.kpi.order_income_note') }}</div></div></div>
+                <div class="kpi-card"><div class="kpi-icon-wrap success"><i class="bx bx-plus-circle"></i></div><div class="kpi-info"><div class="kpi-title">{{ __('income_expense_report.kpi.other_income') }}</div><div class="kpi-value">{{ $fmtMoney($summary['other_income']) }}</div><div class="kpi-sub">{{ __('income_expense_report.kpi.other_income_note') }}</div></div></div>
+                <div class="kpi-card"><div class="kpi-icon-wrap success"><i class="bx bx-trending-up"></i></div><div class="kpi-info"><div class="kpi-title">{{ __('income_expense_report.kpi.total_income') }}</div><div class="kpi-value {{ $summary['total_income'] < 0 ? 'money-negative' : 'money-positive' }}">{{ $fmtMoney($summary['total_income']) }}</div><div class="kpi-sub">{{ __('income_expense_report.kpi.total_income_note') }}</div></div></div>
+                <div class="kpi-card"><div class="kpi-icon-wrap warning"><i class="bx bx-user-minus"></i></div><div class="kpi-info"><div class="kpi-title">{{ __('income_expense_report.kpi.total_expense') }}</div><div class="kpi-value">{{ $fmtMoney($summary['total_expenses']) }}</div><div class="kpi-sub">{{ __('income_expense_report.kpi.staff_deduction_note') }}</div></div></div>
+                <div class="kpi-card"><div class="kpi-icon-wrap primary"><i class="bx bx-transfer"></i></div><div class="kpi-info"><div class="kpi-title">{{ __('income_expense_report.kpi.net_income') }}</div><div class="kpi-value {{ $summary['net_income'] < 0 ? 'money-negative' : 'money-positive' }}">{{ $fmtMoney($summary['net_income']) }}</div><div class="kpi-sub">{{ __('income_expense_report.kpi.net_income_note') }}</div></div></div>
             </div>
 
             <div class="report-table-card">
@@ -369,20 +369,18 @@
                         <table class="income-expense-table">
                             <thead><tr>
                                 <th>{{ __('income_expense_report.table.period') }}</th><th>{{ __('income_expense_report.table.transactions') }}</th>
-                                <th style="text-align:right">{{ __('income_expense_report.table.sales_income') }} ($)</th><th style="text-align:right">{{ __('income_expense_report.table.other_income') }} ($)</th>
-                                <th style="text-align:right">{{ __('income_expense_report.table.total_income') }} ($)</th><th style="text-align:right">{{ __('income_expense_report.table.staff_expenses') }} ($)</th>
-                                <th style="text-align:right">{{ __('income_expense_report.table.stock_purchases') }} ($)</th><th style="text-align:right">{{ __('income_expense_report.table.total_expenses') }} ($)</th>
-                                <th style="text-align:right">{{ __('income_expense_report.table.net_movement') }} ($)</th><th style="text-align:center">{{ __('income_expense_report.table.actions') }}</th>
+                                <th style="text-align:right">{{ __('income_expense_report.table.order_income') }} ($)</th><th style="text-align:right">{{ __('income_expense_report.table.other_income') }} ($)</th>
+                                <th style="text-align:right">{{ __('income_expense_report.table.total_income') }} ($)</th><th style="text-align:right">{{ __('income_expense_report.table.total_expenses') }} ($)</th>
+                                <th style="text-align:right">{{ __('income_expense_report.table.net_income') }} ($)</th><th style="text-align:center">{{ __('income_expense_report.table.actions') }}</th>
                             </tr></thead>
                             <tbody>
                                 @forelse ($rows as $row)
                                     <tr>
                                 <td style="white-space: nowrap;"><strong style="color:#0f172a;white-space: nowrap;">{{ $row['period_label'] }}</strong>@if ($viewMode === 'daily')<small style="display:block;color:#64748b">{{ $row['day_name'] }}</small>@endif</td>
                                         <td>{{ number_format($row['transactions_count']) }}</td>
-                                        <td style="text-align:right">${{ number_format($row['sales_income'], 2) }}</td><td style="text-align:right">${{ number_format($row['other_income'], 2) }}</td>
-                                        <td style="text-align:right" class="money-positive">${{ number_format($row['total_income'], 2) }}</td><td style="text-align:right">${{ number_format($row['staff_expenses'], 2) }}</td>
-                                        <td style="text-align:right">${{ number_format($row['stock_purchase_expenses'], 2) }}</td><td style="text-align:right">${{ number_format($row['total_expenses'], 2) }}</td>
-                                        <td style="text-align:right" class="{{ $row['net_cash_movement'] < 0 ? 'money-negative' : 'money-positive' }}">${{ number_format($row['net_cash_movement'], 2) }}</td>
+                                        <td style="text-align:right" class="{{ $row['order_income'] < 0 ? 'money-negative' : '' }}">{{ $fmtMoney($row['order_income']) }}</td><td style="text-align:right">{{ $fmtMoney($row['other_income']) }}</td>
+                                        <td style="text-align:right" class="{{ $row['total_income'] < 0 ? 'money-negative' : 'money-positive' }}">{{ $fmtMoney($row['total_income']) }}</td><td style="text-align:right">{{ $fmtMoney($row['total_expenses']) }}</td>
+                                        <td style="text-align:right" class="{{ $row['net_income'] < 0 ? 'money-negative' : 'money-positive' }}">{{ $fmtMoney($row['net_income']) }}</td>
                                         <td style="text-align:center; white-space:nowrap;">
                                             <button type="button" class="btn-view-details" @click="openPeriodDetails('{{ $row['period_key'] }}')">
                                                 <i class="bx bx-show"></i><span>{{ __('income_expense_report.button.details') }}</span>
@@ -390,7 +388,7 @@
                                         </td>
                                     </tr>
                                 @empty
-                                    <tr><td colspan="10" class="empty-state">{{ __('income_expense_report.table.empty') }}</td></tr>
+                                    <tr><td colspan="8" class="empty-state">{{ __('income_expense_report.table.empty') }}</td></tr>
                                 @endforelse
                             </tbody>
                         </table>
@@ -401,7 +399,7 @@
                                 <th>{{ __('income_expense_report.table.source') }}</th>
                                 <th>{{ __('income_expense_report.table.description') }}</th><th>{{ __('income_expense_report.table.shop') }}</th>
                                 <th>{{ __('income_expense_report.table.payment_method') }}</th><th style="text-align:right">{{ __('income_expense_report.table.income') }} ($)</th>
-                                <th style="text-align:right">{{ __('income_expense_report.table.expense') }} ($)</th><th style="text-align:right">{{ __('income_expense_report.table.net_movement') }} ($)</th>
+                                <th style="text-align:right">{{ __('income_expense_report.table.expense') }} ($)</th><th style="text-align:right">{{ __('income_expense_report.table.net_income') }} ($)</th>
                             </tr></thead>
                             <tbody>
                                 @forelse ($ungroupedRows as $row)
@@ -410,9 +408,9 @@
                                         <td><span class="source-badge {{ $row['source_key'] }}">{{ $row['source_label'] }}</span>@if ($row['expense_type'])<small style="display:block;color:#94a3b8;margin-top:3px">{{ $row['expense_type_label'] }}</small>@endif</td>
                                         <td>{{ $row['description'] }}</td><td>{{ $row['shop_name'] }}</td>
                                         <td>{{ $row['payment_method'] }}</td>
-                                        <td style="text-align:right" class="{{ $row['income_amount'] < 0 ? 'money-negative' : ($row['income_amount'] > 0 ? 'money-positive' : '') }}">{{ $row['income_amount'] == 0 ? '—' : '$' . number_format($row['income_amount'], 2) }}</td>
-                                        <td style="text-align:right" class="{{ $row['expense_amount'] < 0 ? 'money-positive' : ($row['expense_amount'] > 0 ? 'money-negative' : '') }}">{{ $row['expense_amount'] == 0 ? '—' : '$' . number_format($row['expense_amount'], 2) }}</td>
-                                        <td style="text-align:right" class="{{ $row['net_amount'] < 0 ? 'money-negative' : ($row['net_amount'] > 0 ? 'money-positive' : '') }}">{{ $row['net_amount'] == 0 ? '—' : '$' . number_format($row['net_amount'], 2) }}</td>
+                                        <td style="text-align:right" class="{{ $row['income_amount'] < 0 ? 'money-negative' : ($row['income_amount'] > 0 ? 'money-positive' : '') }}">{{ $row['income_amount'] == 0 ? '—' : $fmtMoney($row['income_amount']) }}</td>
+                                        <td style="text-align:right" class="{{ $row['expense_amount'] < 0 ? 'money-positive' : ($row['expense_amount'] > 0 ? 'money-negative' : '') }}">{{ $row['expense_amount'] == 0 ? '—' : $fmtMoney($row['expense_amount']) }}</td>
+                                        <td style="text-align:right" class="{{ $row['net_amount'] < 0 ? 'money-negative' : ($row['net_amount'] > 0 ? 'money-positive' : '') }}">{{ $row['net_amount'] == 0 ? '—' : $fmtMoney($row['net_amount']) }}</td>
                                     </tr>
                                 @empty
                                     <tr><td colspan="9" class="empty-state">{{ __('income_expense_report.table.empty') }}</td></tr>
@@ -443,23 +441,22 @@
                         <template x-if="!modalLoading && detailRows.length">
                             <div>
                                 <div class="modal-period-summary">
-                                    <div class="modal-summary-box"><span>{{ __('income_expense_report.kpi.total_income') }}</span><strong style="color:#059669" x-text="'$' + Number(detailSummary.total_income || 0).toFixed(2)"></strong></div>
-                                    <div class="modal-summary-box"><span>{{ __('income_expense_report.kpi.sales_income') }}</span><strong style="color:#059669" x-text="'$' + Number(detailSummary.sales_income || 0).toFixed(2)"></strong></div>
-                                    <div class="modal-summary-box"><span>{{ __('income_expense_report.kpi.other_income') }}</span><strong style="color:#059669" x-text="'$' + Number(detailSummary.other_income || 0).toFixed(2)"></strong></div>
-                                    <div class="modal-summary-box"><span>{{ __('income_expense_report.kpi.staff_expenses') }}</span><strong style="color:#dc2626" x-text="'$' + Number(detailSummary.staff_expenses || 0).toFixed(2)"></strong></div>
-                                    <div class="modal-summary-box"><span>{{ __('income_expense_report.kpi.stock_purchases') }}</span><strong style="color:#dc2626" x-text="'$' + Number(detailSummary.stock_purchase_expenses || 0).toFixed(2)"></strong></div>
-                                    <div class="modal-summary-box"><span>{{ __('income_expense_report.kpi.net_cash_movement') }}</span><strong style="color:#2563eb" x-text="'$' + Number(detailSummary.net_cash_movement || 0).toFixed(2)"></strong></div>
+                                    <div class="modal-summary-box"><span>{{ __('income_expense_report.kpi.order_income') }}</span><strong :style="{ color: Number(detailSummary.order_income || 0) < 0 ? '#dc2626' : '#059669' }" x-text="formatMoney(detailSummary.order_income || 0, false)"></strong></div>
+                                    <div class="modal-summary-box"><span>{{ __('income_expense_report.kpi.other_income') }}</span><strong style="color:#059669" x-text="formatMoney(detailSummary.other_income || 0, false)"></strong></div>
+                                    <div class="modal-summary-box"><span>{{ __('income_expense_report.kpi.total_income') }}</span><strong :style="{ color: Number(detailSummary.total_income || 0) < 0 ? '#dc2626' : '#059669' }" x-text="formatMoney(detailSummary.total_income || 0, false)"></strong></div>
+                                    <div class="modal-summary-box"><span>{{ __('income_expense_report.kpi.total_expense') }}</span><strong style="color:#dc2626" x-text="formatMoney(detailSummary.total_expenses || 0, false)"></strong></div>
+                                    <div class="modal-summary-box"><span>{{ __('income_expense_report.kpi.net_income') }}</span><strong :style="{ color: Number(detailSummary.net_income || 0) < 0 ? '#dc2626' : '#2563eb' }" x-text="formatMoney(detailSummary.net_income || 0, false)"></strong></div>
                                     <div class="modal-summary-box"><span>{{ __('income_expense_report.table.transactions') }}</span><strong x-text="detailSummary.transactions_count || 0"></strong></div>
                                 </div>
                                 <div class="modal-table-wrap">
                                 <table class="income-expense-table">
-                                    <thead><tr><th>{{ __('income_expense_report.table.date') }}</th><th>{{ __('income_expense_report.table.source') }}</th><th>{{ __('income_expense_report.table.description') }}</th><th>{{ __('income_expense_report.table.shop') }}</th><th>{{ __('income_expense_report.table.payment_method') }}</th><th>{{ __('income_expense_report.table.income') }}</th><th>{{ __('income_expense_report.table.expense') }}</th><th>{{ __('income_expense_report.table.net_movement') }}</th></tr></thead>
+                                    <thead><tr><th>{{ __('income_expense_report.table.date') }}</th><th>{{ __('income_expense_report.table.source') }}</th><th>{{ __('income_expense_report.table.description') }}</th><th>{{ __('income_expense_report.table.shop') }}</th><th>{{ __('income_expense_report.table.payment_method') }}</th><th>{{ __('income_expense_report.table.income') }}</th><th>{{ __('income_expense_report.table.expense') }}</th><th>{{ __('income_expense_report.table.net_income') }}</th></tr></thead>
                                     <tbody><template x-for="item in detailRows" :key="item.row_key"><tr>
                                         <td x-text="item.transaction_date_formatted"></td><td><span class="source-badge" :class="item.source_key" x-text="item.source_label"></span></td>
                                         <td x-text="item.description"></td><td x-text="item.shop_name"></td><td x-text="item.payment_method"></td>
-                                        <td x-text="Number(item.income_amount) ? '$' + Number(item.income_amount).toFixed(2) : '—'"></td>
-                                        <td x-text="Number(item.expense_amount) ? '$' + Number(item.expense_amount).toFixed(2) : '—'"></td>
-                                        <td x-text="Number(item.net_amount) ? '$' + Number(item.net_amount).toFixed(2) : '—'"></td>
+                                        <td :class="Number(item.income_amount) < 0 ? 'money-negative' : (Number(item.income_amount) > 0 ? 'money-positive' : '')" x-text="formatMoney(item.income_amount, true)"></td>
+                                        <td :class="Number(item.expense_amount) < 0 ? 'money-positive' : (Number(item.expense_amount) > 0 ? 'money-negative' : '')" x-text="formatMoney(item.expense_amount, true)"></td>
+                                        <td :class="Number(item.net_amount) < 0 ? 'money-negative' : (Number(item.net_amount) > 0 ? 'money-positive' : '')" x-text="formatMoney(item.net_amount, true)"></td>
                                     </tr></template></tbody>
                                 </table>
                                 </div>
@@ -571,6 +568,12 @@
                     $(this.$refs.filterForm).find(`select[name="${name}"]`).val(defaultValue).trigger('change');
                 },
 
+                formatMoney(value, dashIfZero = true) {
+                    const num = Number(value || 0);
+                    if (dashIfZero && num === 0) return '—';
+                    return (num < 0 ? '-$' : '$') + Math.abs(num).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                },
+
                 getExportParams() {
                     const params = new URLSearchParams(window.location.search);
 
@@ -673,17 +676,15 @@
                         { header: @json(__('income_expense_report.excel.value')), key: 'value', width: 22 }
                     ];
                     summarySheet.addRow({ metric: @json(__('income_expense_report.excel.report_period')), value: `${reportData.from_date || ''} - ${reportData.to_date || ''}` });
-                    summarySheet.addRow({ metric: @json(__('income_expense_report.kpi.total_income')), value: Number(reportData.summary?.total_income || 0) });
-                    summarySheet.addRow({ metric: @json(__('income_expense_report.kpi.sales_income')), value: Number(reportData.summary?.sales_income || 0) });
+                    summarySheet.addRow({ metric: @json(__('income_expense_report.kpi.order_income')), value: Number(reportData.summary?.order_income || 0) });
                     summarySheet.addRow({ metric: @json(__('income_expense_report.kpi.other_income')), value: Number(reportData.summary?.other_income || 0) });
-                    summarySheet.addRow({ metric: @json(__('income_expense_report.kpi.staff_expenses')), value: Number(reportData.summary?.staff_expenses || 0) });
-                    summarySheet.addRow({ metric: @json(__('income_expense_report.kpi.stock_purchases')), value: Number(reportData.summary?.stock_purchase_expenses || 0) });
-                    summarySheet.addRow({ metric: @json(__('income_expense_report.kpi.total_outflow')), value: Number(reportData.summary?.total_expenses || 0) });
-                    summarySheet.addRow({ metric: @json(__('income_expense_report.kpi.net_cash_movement')), value: Number(reportData.summary?.net_cash_movement || 0) });
+                    summarySheet.addRow({ metric: @json(__('income_expense_report.kpi.total_income')), value: Number(reportData.summary?.total_income || 0) });
+                    summarySheet.addRow({ metric: @json(__('income_expense_report.kpi.total_expense')), value: Number(reportData.summary?.total_expenses || 0) });
+                    summarySheet.addRow({ metric: @json(__('income_expense_report.kpi.net_income')), value: Number(reportData.summary?.net_income || 0) });
                     summarySheet.addRow({ metric: @json(__('income_expense_report.excel.transactions_count')), value: Number(reportData.summary?.transactions_count || 0) });
                     summarySheet.getRow(1).font = { bold: true };
                     summarySheet.getRow(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE2E8F0' } };
-                    for (let rowIndex = 3; rowIndex <= 9; rowIndex++) summarySheet.getCell(rowIndex, 2).numFmt = '$#,##0.00;-$#,##0.00';
+                    for (let rowIndex = 3; rowIndex <= 7; rowIndex++) summarySheet.getCell(rowIndex, 2).numFmt = '$#,##0.00;-$#,##0.00';
 
                     const worksheet = workbook.addWorksheet(@json(__('income_expense_report.excel.transactions_sheet')));
                     const rows = Array.isArray(reportData.rows) ? reportData.rows : [];
@@ -691,13 +692,11 @@
                         worksheet.columns = [
                             { header: @json(__('income_expense_report.excel.period')), key: 'period_label', width: 20 },
                             { header: @json(__('income_expense_report.excel.transactions')), key: 'transactions_count', width: 15 },
-                            { header: @json(__('income_expense_report.excel.sales_income')), key: 'sales_income', width: 18 },
+                            { header: @json(__('income_expense_report.excel.order_income')), key: 'order_income', width: 18 },
                             { header: @json(__('income_expense_report.excel.other_income')), key: 'other_income', width: 18 },
                             { header: @json(__('income_expense_report.excel.total_income')), key: 'total_income', width: 18 },
-                            { header: @json(__('income_expense_report.excel.staff_expenses')), key: 'staff_expenses', width: 18 },
-                            { header: @json(__('income_expense_report.excel.stock_purchases')), key: 'stock_purchase_expenses', width: 18 },
                             { header: @json(__('income_expense_report.excel.total_expenses')), key: 'total_expenses', width: 18 },
-                            { header: @json(__('income_expense_report.excel.net_movement')), key: 'net_cash_movement', width: 20 }
+                            { header: @json(__('income_expense_report.excel.net_income')), key: 'net_income', width: 20 }
                         ];
                         rows.forEach(row => worksheet.addRow(row));
                     } else {
@@ -712,14 +711,14 @@
                             { header: @json(__('income_expense_report.excel.expense_type')), key: 'expense_type_label', width: 18 },
                             { header: @json(__('income_expense_report.excel.income')), key: 'income_amount', width: 16 },
                             { header: @json(__('income_expense_report.excel.expense')), key: 'expense_amount', width: 16 },
-                            { header: @json(__('income_expense_report.excel.net_movement')), key: 'net_amount', width: 18 }
+                            { header: @json(__('income_expense_report.excel.net_income')), key: 'net_amount', width: 18 }
                         ];
                         rows.forEach(row => worksheet.addRow(row));
                     }
                     worksheet.getRow(1).font = { bold: true };
                     worksheet.getRow(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE2E8F0' } };
                     const moneyKeys = this.grouping === 'grouped'
-                        ? ['sales_income', 'other_income', 'total_income', 'staff_expenses', 'stock_purchase_expenses', 'total_expenses', 'net_cash_movement']
+                        ? ['order_income', 'other_income', 'total_income', 'total_expenses', 'net_income']
                         : ['income_amount', 'expense_amount', 'net_amount'];
                     for (const key of moneyKeys) {
                         const column = worksheet.columns.findIndex(item => item.key === key) + 1;

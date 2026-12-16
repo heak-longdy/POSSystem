@@ -12,7 +12,6 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
-use Illuminate\Validation\ValidationException;
 
 class OtherIncomeService
 {
@@ -129,11 +128,6 @@ class OtherIncomeService
     {
         return DB::transaction(function () use ($request, $id) {
             $income = $id ? OtherIncome::lockForUpdate()->findOrFail($id) : new OtherIncome();
-            if ($id && $income->isSystemLinked()) {
-                throw ValidationException::withMessages([
-                    'other_income' => __('other_income.message.system_linked_locked'),
-                ]);
-            }
             $receivedAmount = round((float) $request->input('received_amount'), 2);
             $income->received_amount = $receivedAmount;
 
@@ -213,12 +207,6 @@ class OtherIncomeService
      */
     public function recordPayment(OtherIncome $income, array $data, $receiptFile = null): OtherIncomePayment
     {
-        if ($income->isSystemLinked()) {
-            throw ValidationException::withMessages([
-                'other_income' => __('other_income.message.system_linked_locked'),
-            ]);
-        }
-
         return DB::transaction(function () use ($income, $data, $receiptFile) {
             $payment = new OtherIncomePayment();
             $payment->other_income_id = $income->id;
@@ -252,11 +240,6 @@ class OtherIncomeService
     {
         return DB::transaction(function () use ($payment) {
             $income = $payment->otherIncome;
-            if ($income && $income->isSystemLinked()) {
-                throw ValidationException::withMessages([
-                    'other_income' => __('other_income.message.system_linked_locked'),
-                ]);
-            }
             $deleted = $payment->delete();
             if ($income) {
                 $this->syncIncomeBalances($income);
@@ -280,7 +263,7 @@ class OtherIncomeService
     /**
      * Generate sequential payment identifier
      */
-    public function generatePaymentNumber(): string
+    private function generatePaymentNumber(): string
     {
         $datePrefix = date('ym');
         $lastRecord = OtherIncomePayment::withTrashed()

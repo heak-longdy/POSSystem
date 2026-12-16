@@ -21,7 +21,7 @@ const modules = {
     orderTransaction: ['xOrderTransactionReport', 'order-transaction', [15, 13, 13]],
     inventoryMovement: ['xInventoryReport', 'inventory-movement', [13, 11, 12]],
     staffExpense: ['xStaffExpenseReport', 'staff-expense', [11, 12, 13]],
-    incomeExpense: ['xIncomeExpenseReport', 'income-expense', [11, 9, 9, 11]],
+    incomeExpense: ['xIncomeExpenseReport', 'income-expense', [11, 7, 7, 11]],
 };
 const row = {
     index: 1, invoice_number: 'INV-TEST', order_date_formatted: '18 Oct 2026, 10:00 AM',
@@ -41,12 +41,12 @@ const row = {
     description: 'Test expense', created_by_name: 'Admin', status_label: 'Active', transactions_count: 2,
     salary_total: 100, bonus_total: 10, deduction_total: 5, other_total: 0, gross_total: 110,
     net_total: 105, avg_daily_expense: 105, top_staff: 'Test staff', top_shop: 'Central',
-    row_key: 'sales:1', source_key: 'sales', source_label: 'Sales Receipt', transaction_date: '2026-10-18',
-    transaction_date_formatted: '18 Oct 2026', reference: 'INV-TEST', description: 'Test receipt',
-    payment_method: 'Cash', expense_type: null, expense_type_label: '—', income_amount: 100,
-    expense_amount: 5, net_amount: 95, period_key: '2026-10-18', period_label: '2026-10-18',
-    total_income: 100, sales_income: 100, other_income: 0, staff_expenses: 5,
-    stock_purchase_expenses: 10, total_expenses: 15, net_cash_movement: 85,
+    row_key: 'order_income:1', source_key: 'order_income', source_label: 'Order Income', transaction_date: '2026-10-18',
+    transaction_date_formatted: '18 Oct 2026', reference: 'INV-TEST', description: 'Tea (2 × [$11.90 − $10.90])',
+    payment_method: 'Cash', expense_type: null, expense_type_label: '—', income_amount: 2,
+    expense_amount: 5, net_amount: -3, period_key: '2026-10-18', period_label: '2026-10-18',
+    total_income: 100, order_income: 100, other_income: 0, staff_expenses: 5,
+    total_expenses: 5, net_income: 95,
 };
 let origin, responseMode = 'ok';
 const requests = [];
@@ -63,7 +63,7 @@ const server = http.createServer((req, res) => {
             <div class="filter-date-input" @click="$refs.fromDate.focus()"><input id="income-expense-from-date" x-ref="fromDate" name="from_date" value="2026-10-01"><i class="bx bx-calendar"></i></div>
             <div class="filter-date-input" @click="$refs.toDate.focus()"><input id="income-expense-to-date" x-ref="toDate" name="to_date" value="2026-10-18"><i class="bx bx-calendar"></i></div>
             <select name="shop_id" class="select2"><option value="">All</option><option value="2" selected>Airport</option></select>
-            <select name="source" class="select2"><option value="all" selected>All</option><option value="sales">Sales</option></select>
+            <select name="source" class="select2"><option value="all" selected>All</option><option value="order_income">Order Income</option></select>
             <select name="payment_method" class="select2"><option value="all">All</option><option value="Cash" selected>Cash</option></select>
             <select name="expense_type" class="select2"><option value="all" selected>All</option><option value="Salary">Salary</option></select>
             <input name="search" value="Tea & ទឹកតែ">
@@ -158,8 +158,8 @@ try {
             await waitFor(() => evaluate('$("#ui-datepicker-div").is(":visible")'));
             await evaluate('$("#ui-datepicker-div td[data-handler=selectDay] a[data-date=18]").trigger("click")');
             assert.equal(await evaluate('document.querySelector("#income-expense-to-date").value'), '2026-10-18');
-            await evaluate('$("#income-expense-from-date").val("2026-10-01").trigger("change"); $("select[name=source]").val("sales").trigger("change")');
-            assert.equal(await evaluate(`${component}.getExportParams().get("source")`), 'sales');
+            await evaluate('$("#income-expense-from-date").val("2026-10-01").trigger("change"); $("select[name=source]").val("order_income").trigger("change")');
+            assert.equal(await evaluate(`${component}.getExportParams().get("source")`), 'order_income');
             await evaluate('$("select[name=source]").val("all").trigger("change")');
             assert.equal(await evaluate(`${component}.getExportParams().get("page")`), null);
         }

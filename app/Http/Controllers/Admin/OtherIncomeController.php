@@ -10,7 +10,6 @@ use App\Models\OtherIncomeCategory;
 use App\Models\OtherIncomePayment;
 use App\Models\Shop;
 use App\Models\Supplier;
-use App\Services\ConsolidatedProductIncomePaymentService;
 use App\Services\OtherIncomeService;
 use App\Services\Tools;
 use Carbon\Carbon;
@@ -24,16 +23,13 @@ class OtherIncomeController extends Controller
     private $routeName = "other-income";
 
     protected $incomeService;
-    protected $consolidatedPaymentService;
 
     public function __construct(
         Tools $tools,
-        OtherIncomeService $incomeService,
-        ConsolidatedProductIncomePaymentService $consolidatedPaymentService
+        OtherIncomeService $incomeService
     ) {
         $this->tools = $tools;
         $this->incomeService = $incomeService;
-        $this->consolidatedPaymentService = $consolidatedPaymentService;
     }
 
     /**
@@ -95,7 +91,6 @@ class OtherIncomeController extends Controller
         $data['categories'] = OtherIncomeCategory::where('status', 1)->orderBy('ordering')->get();
         $data['suppliers']  = Supplier::where('status', 1)->orderBy('name')->get();
         $data['shops']      = Shop::where('status', 1)->orderBy('name')->get();
-        $data['linkedPayment'] = null;
         $data['selectedSupplier'] = $req->filled('supplier_id') ? Supplier::find($req->supplier_id) : null;
 
         return view($this->layout . 'store', $data);
@@ -113,7 +108,6 @@ class OtherIncomeController extends Controller
 
         $data['id']         = $income->id;
         $data['data']       = $income;
-        $data['linkedPayment'] = $income->isSystemLinked() ? $income->consolidatedPayment : null;
         $data['routeName']  = $this->routeName;
         $data['categories'] = OtherIncomeCategory::where('status', 1)->orderBy('ordering')->get();
         $data['suppliers']  = Supplier::where('status', 1)->orderBy('name')->get();
@@ -129,10 +123,7 @@ class OtherIncomeController extends Controller
     public function Save(OtherIncomeRequest $req, $id = "")
     {
         try {
-            $existing = $id ? OtherIncome::findOrFail($id) : null;
-            $income = $existing && $existing->isSystemLinked()
-                ? $this->consolidatedPaymentService->updateFromOtherIncome($existing, $req->validated())
-                : $this->incomeService->saveIncome($req, $id ?: null);
+            $income = $this->incomeService->saveIncome($req, $id ?: null);
             $message = $id
                 ? __('other_income.message.update_success')
                 : __('other_income.message.create_success');
@@ -153,12 +144,6 @@ class OtherIncomeController extends Controller
     public function storePayment(OtherIncomePaymentRequest $req, $id)
     {
         $income = OtherIncome::findOrFail($id);
-        if ($income->isSystemLinked()) {
-            $msg = __('other_income.message.system_linked_locked');
-            return $req->expectsJson()
-                ? response()->json(['status' => 'error', 'message' => $msg], 422)
-                : redirect()->back()->with('error', $msg);
-        }
         $receiptFile = $req->hasFile('receipt') ? $req->file('receipt') : null;
 
         $payment = $this->incomeService->recordPayment($income, $req->validated(), $receiptFile);
@@ -181,18 +166,7 @@ class OtherIncomeController extends Controller
     public function deletePayment(Request $req, $paymentId)
     {
         $payment = OtherIncomePayment::findOrFail($paymentId);
-        if ($payment->otherIncome && $payment->otherIncome->isSystemLinked()) {
-            $linkedPayment = $payment->otherIncome->consolidatedPayment;
-            if (!$linkedPayment || $linkedPayment->trashed()) {
-                $msg = __('other_income.message.system_linked_locked');
-                return $req->expectsJson()
-                    ? response()->json(['status' => 'error', 'message' => $msg], 422)
-                    : redirect()->back()->with('error', $msg);
-            }
-            $this->consolidatedPaymentService->deletePayment($linkedPayment);
-        } else {
-            $this->incomeService->deletePayment($payment);
-        }
+        $this->incomeService->deletePayment($payment);
 
         if ($req->expectsJson()) {
             return response()->json([
@@ -237,54 +211,21 @@ class OtherIncomeController extends Controller
 
     public function updateStatus($id, $status)
     {
-        $income = OtherIncome::withTrashed()->find($id);
-        if ($income && $income->isSystemLinked()) {
-            return redirect()->back()->with('error', __('other_income.message.system_linked_locked'));
-        }
         return $this->tools->onUpdateStatus($this->table, $id, $status);
     }
 
     public function restore($id = "")
     {
-        $income = OtherIncome::withTrashed()->find($id);
-        if ($income && $income->isSystemLinked()) {
-            return redirect()->back()->with('error', __('other_income.message.system_linked_locked'));
-        }
         return $this->tools->onRestore($this->table, $id);
     }
 
     public function delete($id = "")
     {
-        $income = OtherIncome::withTrashed()->find($id);
-        if ($income && $income->isSystemLinked()) {
-            $linkedPayment = $income->consolidatedPayment;
-            if (!$linkedPayment || $linkedPayment->trashed()) {
-                return response()->json([
-                    'message' => 'unsuccess',
-                    'status' => 422,
-                    'error' => __('other_income.message.system_linked_locked'),
-                ], 422);
-            }
-            $this->consolidatedPaymentService->deletePayment($linkedPayment);
-            session()->flash('success', __('other_income.message.delete_success'));
-            return response()->json(['message' => 'success', 'status' => 200]);
-        }
         return $this->tools->onDelete($this->table, $id);
     }
 
     public function destroy($id = "")
     {
-        $income = OtherIncome::withTrashed()->find($id);
-        if ($income && $income->isSystemLinked()) {
-            $this->consolidatedPaymentService->destroyLinkedIncome($income);
-            session()->flash('success', __('global.message.delete_success'));
-
-            return response()->json([
-                'message' => 'success',
-                'status' => 200,
-                'successMessage' => __('global.message.delete_success'),
-            ]);
-        }
         return $this->tools->onDestroy($this->table, $id);
     }
 }

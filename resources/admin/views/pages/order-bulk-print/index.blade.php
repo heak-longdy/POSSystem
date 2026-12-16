@@ -303,6 +303,91 @@
             color: #ffffff;
         }
 
+        .bulk-logo-toggle-wrap {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: #334155;
+            border-radius: 8px;
+            padding: 3px 4px 3px 10px;
+        }
+
+        .bulk-logo-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 12px;
+            font-weight: 600;
+            color: #cbd5e1;
+            white-space: nowrap;
+        }
+
+        .bulk-logo-label svg {
+            width: 14px;
+            height: 14px;
+            color: #38bdf8;
+            flex-shrink: 0;
+        }
+
+        .bulk-logo-toggle-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 4px 10px 4px 5px;
+            border-radius: 6px;
+            border: none;
+            background: #1e293b;
+            color: #94a3b8;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            min-width: auto !important;
+            height: auto;
+            line-height: 1.25;
+            white-space: nowrap;
+        }
+
+        .bulk-logo-toggle-btn.is-on {
+            background: #2563eb;
+            color: #ffffff;
+        }
+
+        .bulk-logo-track {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            width: 28px;
+            height: 16px;
+            border-radius: 999px;
+            background: #475569;
+            transition: background-color 0.15s ease;
+            flex-shrink: 0;
+        }
+
+        .bulk-logo-toggle-btn.is-on .bulk-logo-track {
+            background: rgba(255, 255, 255, 0.35);
+        }
+
+        .bulk-logo-thumb {
+            position: absolute;
+            left: 2px;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #ffffff;
+            transition: transform 0.15s ease;
+        }
+
+        .bulk-logo-toggle-btn.is-on .bulk-logo-thumb {
+            transform: translateX(12px);
+        }
+
+        .bulk-logo-state {
+            min-width: 30px;
+            text-align: left;
+        }
+
         .toolbar-right {
             display: flex;
             align-items: center;
@@ -736,6 +821,31 @@
                         {{ __('order_bulk_print.selection.english') }}
                     </button>
                 </div>
+
+                <!-- Invoice Logo Visibility Toggle (shown when selected orders include a shop logo) -->
+                <div class="bulk-logo-toggle-wrap" x-show="hasSelectedLogo()" x-cloak title="{{ __('order_bulk_print.selection.toggle_logo_hint') }}">
+                    <span class="bulk-logo-label">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                            <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                            <polyline points="21 15 16 10 5 21"></polyline>
+                        </svg>
+                        <span>{{ __('order_bulk_print.selection.invoice_logo') }}:</span>
+                    </span>
+                    <button type="button"
+                            class="bulk-logo-toggle-btn"
+                            role="switch"
+                            aria-label="{{ __('order_bulk_print.selection.invoice_logo') }}"
+                            :aria-checked="showInvoiceLogo.toString()"
+                            :class="{ 'is-on': showInvoiceLogo }"
+                            @click="toggleInvoiceLogo()">
+                        <span class="bulk-logo-track" aria-hidden="true">
+                            <span class="bulk-logo-thumb"></span>
+                        </span>
+                        <span class="bulk-logo-state"
+                              x-text="showInvoiceLogo ? @js(__('order_bulk_print.selection.show_logo')) : @js(__('order_bulk_print.selection.hide_logo'))"></span>
+                    </button>
+                </div>
             </div>
 
             <div class="toolbar-right">
@@ -845,6 +955,7 @@
                                     <label class="evil-shrimp-checkbox" style="margin: 0; font-size: 12.5px;">
                                         <input type="checkbox" class="bulk-checkbox"
                                                data-order-id="{{ $order->id }}"
+                                               data-has-logo="{{ !empty($order->shop?->image_url ?? null) ? '1' : '0' }}"
                                                :checked="isOrderSelected({{ $order->id }})"
                                                @change="toggleOrder({{ $order->id }})">
                                         <div class="checkmark"></div>
@@ -903,16 +1014,23 @@
 
     </div>
 
+    @include('admin::pages.order.partials.invoice-logo-preference')
     <script>
         function orderBulkPrintApp() {
+            @php
+                $currentPageLogoIds = collect($orders->items())->filter(fn ($order) => !empty($order->shop?->image_url ?? null))->pluck('id')->map(fn ($id) => (int) $id)->values()->all();
+            @endphp
             return {
                 selectedIds: [],
+                selectedLogoIds: [],
                 allMatchingSelected: false,
                 selectionStorageKey: 'pos_order_bulk_print_selection_{{ auth()->id() }}',
+                showInvoiceLogo: window.$invoiceLogoPreference.read(),
                 // Use the rendered filters: the MDI tab can differ from window.location.
                 selectionContext: {{ \Illuminate\Support\Js::from([$status, $paymentStatus, (string) request('shop_id', ''), $fromDate, $toDate, $search, (string) request('created_by', '')]) }},
                 totalMatchingCount: {{ (int) $orders->total() }},
                 currentPageIds: {{ json_encode($orders->pluck('id')->all()) }},
+                currentPageLogoIds: {{ json_encode($currentPageLogoIds) }},
                 maxOrders: {{ (int) $maxOrders }},
                 maxDetailRows: {{ (int) $maxDetailRows }},
                 selectedLanguage: '{{ app()->getLocale() === 'km' ? 'km' : 'en' }}',
@@ -926,6 +1044,14 @@
 
                 init() {
                     this.restoreSelection();
+                    this._logoCleanup = window.$invoiceLogoPreference.subscribe(this, (val) => {
+                        this.showInvoiceLogo = val;
+                    });
+                    if (typeof this.$cleanup === 'function') {
+                        this.$cleanup(() => {
+                            if (this._logoCleanup) this._logoCleanup();
+                        });
+                    }
                     this.$nextTick(() => {
                         this.initSelect2();
                         this.initDatepickers();
@@ -940,6 +1066,11 @@
                         if (!stored || stored.context !== JSON.stringify(this.selectionContext) || !Array.isArray(stored.ids)) return;
 
                         this.selectedIds = [...new Set(stored.ids.map(Number).filter(id => Number.isSafeInteger(id) && id > 0))];
+                        const restoredLogos = Array.isArray(stored.logoIds)
+                            ? stored.logoIds.map(Number).filter(id => this.selectedIds.includes(id))
+                            : [];
+                        this.selectedLogoIds = [...new Set(restoredLogos)];
+                        this.reconcileCurrentPageLogos();
                         this.allMatchingSelected = stored.allMatchingSelected === true;
                     } catch (e) {
                         // Unavailable storage must not prevent selecting or printing orders.
@@ -955,11 +1086,32 @@
                         sessionStorage.setItem(this.selectionStorageKey, JSON.stringify({
                             context: JSON.stringify(this.selectionContext),
                             ids: this.selectedIds,
+                            logoIds: this.selectedLogoIds,
                             allMatchingSelected: this.allMatchingSelected
                         }));
                     } catch (e) {
                         // Keep the current selection usable when storage is unavailable.
                     }
+                },
+
+                reconcileCurrentPageLogos() {
+                    const pageIdSet = new Set(this.currentPageIds.map(id => parseInt(id, 10)));
+                    const pageLogoSet = new Set(this.currentPageLogoIds.map(id => parseInt(id, 10)));
+                    const next = this.selectedLogoIds.filter(id => this.selectedIds.includes(id) && !pageIdSet.has(id));
+                    for (const id of this.selectedIds) {
+                        if (pageIdSet.has(id) && pageLogoSet.has(id)) {
+                            next.push(id);
+                        }
+                    }
+                    this.selectedLogoIds = [...new Set(next)];
+                },
+
+                hasSelectedLogo() {
+                    return this.selectedLogoIds.length > 0;
+                },
+
+                toggleInvoiceLogo() {
+                    this.showInvoiceLogo = window.$invoiceLogoPreference.write(!this.showInvoiceLogo);
                 },
 
                 initCheckboxWatcher() {
@@ -1078,6 +1230,7 @@
                     const index = this.selectedIds.indexOf(numId);
                     if (index > -1) {
                         this.selectedIds.splice(index, 1);
+                        this.selectedLogoIds = this.selectedLogoIds.filter(logoId => logoId !== numId);
                         this.allMatchingSelected = false;
                     } else {
                         if (this.selectedIds.length >= this.maxOrders) {
@@ -1086,6 +1239,9 @@
                             return;
                         }
                         this.selectedIds.push(numId);
+                        if (this.currentPageLogoIds.includes(numId) && !this.selectedLogoIds.includes(numId)) {
+                            this.selectedLogoIds.push(numId);
+                        }
                     }
                     this.syncCheckboxes();
                 },
@@ -1118,6 +1274,7 @@
                         this.selectedIds = this.selectedIds.filter(id => !this.currentPageIds.includes(parseInt(id, 10)));
                         this.allMatchingSelected = false;
                     }
+                    this.reconcileCurrentPageLogos();
                     this.syncCheckboxes();
                 },
 
@@ -1144,6 +1301,11 @@
                         this.isLoadingMatching = false;
                         if (data.success && Array.isArray(data.ids)) {
                             this.selectedIds = data.ids.map(id => parseInt(id, 10));
+                            if (Array.isArray(data.logo_ids)) {
+                                this.selectedLogoIds = data.logo_ids.map(id => parseInt(id, 10)).filter(id => this.selectedIds.includes(id));
+                            } else {
+                                this.reconcileCurrentPageLogos();
+                            }
                             this.allMatchingSelected = true;
                             this.syncCheckboxes();
                         } else {
@@ -1158,6 +1320,7 @@
 
                 clearSelection() {
                     this.selectedIds = [];
+                    this.selectedLogoIds = [];
                     this.allMatchingSelected = false;
                     this.syncCheckboxes();
                 },
@@ -1183,6 +1346,9 @@
                     const params = new URLSearchParams();
                     params.set('document_type', docType);
                     params.set('print_locale', this.selectedLanguage);
+                    if (docType === 'invoice') {
+                        params.set('show_logo', this.showInvoiceLogo ? '1' : '0');
+                    }
                     params.set('order_ids', this.selectedIds.join(','));
 
                     const baseRoute = '{{ route('admin-order-bulk-print-preview') }}';

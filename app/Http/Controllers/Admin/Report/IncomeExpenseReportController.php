@@ -136,7 +136,7 @@ class IncomeExpenseReportController extends Controller
             'shops' => $options['shops'],
             'paymentMethods' => $options['paymentMethods'],
             'expenseTypes' => $options['expenseTypes'],
-            'sources' => ['sales', 'other_income', 'staff_expense', 'stock_purchase'],
+            'sources' => ['order_income', 'other_income', 'staff_expense'],
         ]);
     }
 
@@ -152,7 +152,7 @@ class IncomeExpenseReportController extends Controller
             'from_month' => 'nullable|integer|between:1,12',
             'to_month' => 'nullable|integer|between:1,12',
             'shop_id' => 'nullable|integer|min:1',
-            'source' => 'nullable|in:all,sales,other_income,staff_expense,stock_purchase',
+            'source' => 'nullable|in:all,order_income,other_income,staff_expense',
             'payment_method' => 'nullable|string|max:50',
             'expense_type' => 'nullable|in:all,Salary,Bonus,Deduction,Other',
             'search' => 'nullable|string|max:120',

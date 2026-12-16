@@ -7,7 +7,7 @@
 @section('layout')
     @include('admin::shared.header', ['header_name' => __('order.detail.title')])
 
-    <div class="content-wrapper order-detail-wrapper booking-detail-wrapper order-details-refresh" id="bookingDetailApp" x-data="xOrderDetail()" :class="'printing-' + activePrintTemplate + ' print-lang-' + printLanguage" x-cloak>
+    <div class="content-wrapper order-detail-wrapper booking-detail-wrapper order-details-refresh" id="bookingDetailApp" x-data="xOrderDetail()" :class="['printing-' + activePrintTemplate, 'print-lang-' + printLanguage, showInvoiceLogo ? '' : 'print-hide-logo']" x-cloak>
         <div class="content-body" id="bookingDetailContentBody">
             <div class="booking-detail-page-wrapper">
                 <!-- Top Navigation / Breadcrumb -->
@@ -136,6 +136,33 @@
                                     </button>
                                 </div>
                             </div>
+
+                            @if (!empty($order?->shop?->image_url))
+                                <!-- Invoice Logo Visibility Toggle -->
+                                <div class="print-logo-switch-box" title="{{ __('order.invoice.toggle_logo_hint') }}">
+                                    <span class="print-logo-label">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                                            <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                                            <polyline points="21 15 16 10 5 21"></polyline>
+                                        </svg>
+                                        <span>{{ __('order.invoice.logo_label') }}:</span>
+                                    </span>
+                                    <button type="button"
+                                            class="print-logo-toggle-btn"
+                                            role="switch"
+                                            aria-label="{{ __('order.invoice.logo_label') }}"
+                                            :aria-checked="showInvoiceLogo.toString()"
+                                            :class="{ 'is-on': showInvoiceLogo, 'is-off': !showInvoiceLogo }"
+                                            @click="toggleInvoiceLogo()">
+                                        <span class="print-logo-track" aria-hidden="true">
+                                            <span class="print-logo-thumb"></span>
+                                        </span>
+                                        <span class="print-logo-state"
+                                              x-text="showInvoiceLogo ? @js(__('order.invoice.logo_show')) : @js(__('order.invoice.logo_hide'))"></span>
+                                    </button>
+                                </div>
+                            @endif
 
                             <button type="button" class="btn btn-system btn-system-outline" @click="printTemplate1()">
                                 <i data-feather="printer"></i>
@@ -2139,6 +2166,7 @@
         @include('admin::pages.order.detail-styles')
     </style>
 
+    @include('admin::pages.order.partials.invoice-logo-preference')
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             if (window.feather) {
@@ -2154,6 +2182,7 @@
                 openSlipDropdown: false,
                 activePrintTemplate: 'template1',
                 printLanguage: '{{ app()->getLocale() === 'km' ? 'km' : 'en' }}',
+                showInvoiceLogo: window.$invoiceLogoPreference.read(),
                 paymentSubmitting: false,
                 paymentNoticeKey: 'order-payment-success:{{ $order->id }}',
                 latestPaymentNote: latestNote,
@@ -2279,6 +2308,14 @@
                     }
                 },
                 init() {
+                    this._logoCleanup = window.$invoiceLogoPreference.subscribe(this, (val) => {
+                        this.showInvoiceLogo = val;
+                    });
+                    if (typeof this.$cleanup === 'function') {
+                        this.$cleanup(() => {
+                            if (this._logoCleanup) this._logoCleanup();
+                        });
+                    }
                     this.$nextTick(() => {
                         if (window.feather) {
                             feather.replace();
@@ -2296,6 +2333,9 @@
                 },
                 setPrintLanguage(lang) {
                     this.printLanguage = lang;
+                },
+                toggleInvoiceLogo() {
+                    this.showInvoiceLogo = window.$invoiceLogoPreference.write(!this.showInvoiceLogo);
                 },
                 notifyPayment(type, message) {
                     // Reuse the shared admin::components.iziToast configuration.
@@ -2362,12 +2402,13 @@
                 triggerPrint(templateKey, activeClass, lang = null) {
                     if (lang) this.printLanguage = lang;
                     this.activePrintTemplate = templateKey;
-                    const appEl = document.getElementById('bookingDetailApp');
+                    const appEl = this.$root || document.getElementById('bookingDetailApp');
                     if (appEl) {
                         appEl.classList.remove('printing-template1', 'printing-template2', 'printing-template2-v1', 'printing-template2-v2');
                         appEl.classList.add(activeClass);
                         appEl.classList.remove('print-lang-km', 'print-lang-en');
                         appEl.classList.add('print-lang-' + this.printLanguage);
+                        appEl.classList.toggle('print-hide-logo', !this.showInvoiceLogo);
                     }
                     this.$nextTick(() => {
                         setTimeout(() => {

@@ -7,10 +7,11 @@ use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class IncomeExpenseReportService
 {
-    private const SOURCES = ['sales', 'other_income', 'staff_expense', 'stock_purchase'];
+    private const SOURCES = ['order_income', 'other_income', 'staff_expense'];
 
     /**
      * Build one normalized transaction query from the application's payment
@@ -29,10 +30,9 @@ class IncomeExpenseReportService
         $branches = [];
         foreach ($sources as $source) {
             $branches[] = match ($source) {
-                'sales' => $this->salesPayments($fromDate, $toDate, $filters),
-                'other_income' => $this->otherIncomePayments($fromDate, $toDate, $filters),
+                'order_income' => $this->orderIncome($fromDate, $toDate, $filters),
+                'other_income' => $this->otherIncomes($fromDate, $toDate, $filters),
                 'staff_expense' => $this->staffExpenses($fromDate, $toDate, $filters),
-                'stock_purchase' => $this->purchasePayments($fromDate, $toDate, $filters),
             };
         }
 
@@ -47,23 +47,10 @@ class IncomeExpenseReportService
             $query->where('shop_id', (int) $filters['shop_id']);
         }
 
-        $search = trim((string) ($filters['search'] ?? ''));
-        if ($search !== '') {
-            $like = '%' . $search . '%';
-            $query->where(function (Builder $q) use ($like) {
-                $q->where('reference', 'like', $like)
-                    ->orWhere('description', 'like', $like)
-                    ->orWhere('shop_name', 'like', $like)
-                    ->orWhere('payment_method', 'like', $like)
-                    ->orWhere('expense_type', 'like', $like)
-                    ->orWhere('source_label', 'like', $like);
-            });
-        }
-
         if (!empty($filters['payment_method']) && $filters['payment_method'] !== 'all') {
             $method = mb_strtolower(trim((string) $filters['payment_method']));
             $query->whereRaw('LOWER(COALESCE(payment_method, ?)) = ?', ['', $method]);
-            $query->whereIn('source_key', ['sales', 'other_income', 'stock_purchase']);
+            $query->whereIn('source_key', ['order_income', 'other_income']);
         }
 
         if ($expenseType !== 'all') {
@@ -79,14 +66,13 @@ class IncomeExpenseReportService
         $row = (clone $query)->selectRaw(<<<'SQL'
             COUNT(*) as transactions_count,
             COALESCE(SUM(income_amount), 0) as total_income,
-            COALESCE(SUM(CASE WHEN source_key = 'sales' THEN income_amount ELSE 0 END), 0) as sales_income,
+            COALESCE(SUM(CASE WHEN source_key = 'order_income' THEN income_amount ELSE 0 END), 0) as order_income,
             COALESCE(SUM(CASE WHEN source_key = 'other_income' THEN income_amount ELSE 0 END), 0) as other_income,
             COALESCE(SUM(CASE WHEN source_key = 'staff_expense' AND expense_amount > 0 THEN expense_amount ELSE 0 END), 0) as staff_expense_gross,
             COALESCE(SUM(CASE WHEN source_key = 'staff_expense' AND expense_amount < 0 THEN -expense_amount ELSE 0 END), 0) as staff_deductions,
             COALESCE(SUM(CASE WHEN source_key = 'staff_expense' THEN expense_amount ELSE 0 END), 0) as staff_expenses,
-            COALESCE(SUM(CASE WHEN source_key = 'stock_purchase' THEN expense_amount ELSE 0 END), 0) as stock_purchase_expenses,
             COALESCE(SUM(expense_amount), 0) as total_expenses,
-            COALESCE(SUM(income_amount - expense_amount), 0) as net_cash_movement
+            COALESCE(SUM(income_amount - expense_amount), 0) as net_income
         SQL)->first();
 
         $counts = (clone $query)
@@ -95,22 +81,27 @@ class IncomeExpenseReportService
             ->groupBy('source_key')
             ->pluck('row_count', 'source_key');
 
+        $orderIncome = round((float) ($row->order_income ?? 0), 2);
+        $otherIncome = round((float) ($row->other_income ?? 0), 2);
+        $totalIncome = round($orderIncome + $otherIncome, 2);
+        $staffExpenses = round((float) ($row->staff_expenses ?? 0), 2);
+        $totalExpenses = $staffExpenses;
+        $netIncome = round($totalIncome - $totalExpenses, 2);
+
         return [
             'transactions_count' => (int) ($row->transactions_count ?? 0),
-            'total_income' => (float) ($row->total_income ?? 0),
-            'sales_income' => (float) ($row->sales_income ?? 0),
-            'other_income' => (float) ($row->other_income ?? 0),
-            'staff_expense_gross' => (float) ($row->staff_expense_gross ?? 0),
-            'staff_deductions' => (float) ($row->staff_deductions ?? 0),
-            'staff_expenses' => (float) ($row->staff_expenses ?? 0),
-            'stock_purchase_expenses' => (float) ($row->stock_purchase_expenses ?? 0),
-            'total_expenses' => (float) ($row->total_expenses ?? 0),
-            'net_cash_movement' => (float) ($row->net_cash_movement ?? 0),
+            'total_income' => $totalIncome,
+            'order_income' => $orderIncome,
+            'other_income' => $otherIncome,
+            'staff_expense_gross' => round((float) ($row->staff_expense_gross ?? 0), 2),
+            'staff_deductions' => round((float) ($row->staff_deductions ?? 0), 2),
+            'staff_expenses' => $staffExpenses,
+            'total_expenses' => $totalExpenses,
+            'net_income' => $netIncome,
             'source_counts' => [
-                'sales' => (int) ($counts['sales'] ?? 0),
+                'order_income' => (int) ($counts['order_income'] ?? 0),
                 'other_income' => (int) ($counts['other_income'] ?? 0),
                 'staff_expense' => (int) ($counts['staff_expense'] ?? 0),
-                'stock_purchase' => (int) ($counts['stock_purchase'] ?? 0),
             ],
         ];
     }
@@ -123,12 +114,11 @@ class IncomeExpenseReportService
             ->selectRaw(<<<'SQL'
                 COUNT(*) as transactions_count,
                 COALESCE(SUM(income_amount), 0) as total_income,
-                COALESCE(SUM(CASE WHEN source_key = 'sales' THEN income_amount ELSE 0 END), 0) as sales_income,
+                COALESCE(SUM(CASE WHEN source_key = 'order_income' THEN income_amount ELSE 0 END), 0) as order_income,
                 COALESCE(SUM(CASE WHEN source_key = 'other_income' THEN income_amount ELSE 0 END), 0) as other_income,
                 COALESCE(SUM(CASE WHEN source_key = 'staff_expense' THEN expense_amount ELSE 0 END), 0) as staff_expenses,
-                COALESCE(SUM(CASE WHEN source_key = 'stock_purchase' THEN expense_amount ELSE 0 END), 0) as stock_purchase_expenses,
                 COALESCE(SUM(expense_amount), 0) as total_expenses,
-                COALESCE(SUM(income_amount - expense_amount), 0) as net_cash_movement
+                COALESCE(SUM(income_amount - expense_amount), 0) as net_income
             SQL)
             ->groupBy('period_key')
             ->orderByDesc('period_key')
@@ -137,6 +127,12 @@ class IncomeExpenseReportService
         return $rows->values()->map(function ($row, $index) use ($viewMode) {
             $period = (string) $row->period_key;
             $date = Carbon::parse($period . ($viewMode === 'monthly' ? '-01' : ''));
+            $orderIncome = round((float) $row->order_income, 2);
+            $otherIncome = round((float) $row->other_income, 2);
+            $totalIncome = round($orderIncome + $otherIncome, 2);
+            $staffExpenses = round((float) $row->staff_expenses, 2);
+            $totalExpenses = $staffExpenses;
+            $netIncome = round($totalIncome - $totalExpenses, 2);
 
             return [
                 'index' => $index + 1,
@@ -148,13 +144,12 @@ class IncomeExpenseReportService
                     ? __('income_expense_report.days.' . strtolower($date->format('D')))
                     : null,
                 'transactions_count' => (int) $row->transactions_count,
-                'total_income' => (float) $row->total_income,
-                'sales_income' => (float) $row->sales_income,
-                'other_income' => (float) $row->other_income,
-                'staff_expenses' => (float) $row->staff_expenses,
-                'stock_purchase_expenses' => (float) $row->stock_purchase_expenses,
-                'total_expenses' => (float) $row->total_expenses,
-                'net_cash_movement' => (float) $row->net_cash_movement,
+                'total_income' => $totalIncome,
+                'order_income' => $orderIncome,
+                'other_income' => $otherIncome,
+                'staff_expenses' => $staffExpenses,
+                'total_expenses' => $totalExpenses,
+                'net_income' => $netIncome,
             ];
         })->all();
     }
@@ -190,19 +185,18 @@ class IncomeExpenseReportService
     public function filterOptions(): array
     {
         $methods = collect();
-        foreach (['order_payments', 'other_income_payments', 'purchase_payments'] as $table) {
-            if (DB::getSchemaBuilder()->hasTable($table)) {
-                $methods = $methods->merge(DB::table($table)
-                    ->whereNull('deleted_at')
-                    ->whereNotNull('payment_method')
-                    ->where('payment_method', '<>', '')
-                    ->distinct()
-                    ->pluck('payment_method'));
-            }
+        if (Schema::hasTable('other_income_payments')) {
+            $methods = $methods->merge(DB::table('other_income_payments')
+                ->whereNull('deleted_at')
+                ->whereNotNull('payment_method')
+                ->where('payment_method', '<>', '')
+                ->distinct()
+                ->pluck('payment_method'));
         }
-        if (DB::getSchemaBuilder()->hasTable('orders')) {
+        if (Schema::hasTable('orders')) {
             $methods = $methods->merge(DB::table('orders')
                 ->whereNull('deleted_at')
+                ->whereRaw("LOWER(COALESCE(payment_status, '')) NOT IN ('cancel', 'cancelled', 'canceled')")
                 ->whereNotNull('pay_way')
                 ->where('pay_way', '<>', '')
                 ->distinct()
@@ -216,77 +210,138 @@ class IncomeExpenseReportService
         ];
     }
 
-    private function salesPayments(string $fromDate, string $toDate, array $filters): Builder
+    private function orderIncome(string $fromDate, string $toDate, array $filters): Builder
     {
-        $date = 'COALESCE(order_payments.payment_date, order_payments.created_at)';
-        $query = DB::table('order_payments')
-            ->join('orders', 'orders.id', '=', 'order_payments.order_id')
+        $costExpr = Schema::hasColumn('products', 'cost') ? 'COALESCE(products.cost, 0)' : '0';
+        $sellExpr = $this->orderSellingPriceExpression();
+        $qtyExpr = 'COALESCE(order_details.qty, 0)';
+        $marginExpr = "(({$sellExpr} - {$costExpr}) * {$qtyExpr})";
+
+        $query = DB::table('order_details')
+            ->join('orders', 'orders.id', '=', 'order_details.order_id')
+            ->leftJoin('products', 'products.id', '=', 'order_details.product_id')
             ->leftJoin('shops', 'shops.id', '=', 'orders.shop_id')
             ->leftJoin('customers', 'customers.id', '=', 'orders.customer_id')
-            ->whereNull('order_payments.deleted_at')
             ->whereNull('orders.deleted_at')
-            ->whereRaw("LOWER(COALESCE(orders.payment_status, '')) NOT IN ('cancel', 'cancelled', 'canceled')");
+            ->whereNull('order_details.deleted_at')
+            ->whereNotNull('orders.order_date')
+            ->whereRaw("LOWER(COALESCE(orders.payment_status, '')) NOT IN ('cancel', 'cancelled', 'canceled')")
+            ->where(function (Builder $productScope) {
+                $productScope->where('order_details.type', 'product')
+                    ->orWhere(function (Builder $legacy) {
+                        $legacy->whereNull('order_details.type')
+                            ->whereNull('order_details.service_id');
+                    });
+            });
 
-        $this->dateRange($query, $date, $fromDate, $toDate);
+        if (Schema::hasColumn('order_details', 'is_bonus')) {
+            $query->whereRaw('COALESCE(order_details.is_bonus, 0) = 0');
+        }
+
+        $this->dateRange($query, 'orders.order_date', $fromDate, $toDate);
         $this->shopFilter($query, 'orders.shop_id', $filters);
         $this->ownerFilter($query, 'orders.created_by');
-        $this->paymentMethodFilter($query, "COALESCE(NULLIF(order_payments.payment_method, ''), orders.pay_way)", $filters);
-        $this->searchFilter($query, $filters, [
-            'orders.invoice_number', 'orders.remark', 'order_payments.note',
-            'customers.name', 'customers.phone', 'shops.name', 'order_payments.amount',
-        ]);
+        $this->paymentMethodFilter($query, "COALESCE(NULLIF(orders.pay_way, ''), '')", $filters);
 
-        return $query->selectRaw(<<<'SQL'
-            order_payments.id as id,
-            'sales' as source_key,
+        $searchColumns = ['orders.invoice_number', 'orders.remark', 'products.name', 'customers.name', 'shops.name', 'orders.pay_way'];
+        if (Schema::hasColumn('customers', 'phone')) {
+            $searchColumns[] = 'customers.phone';
+        }
+        if (Schema::hasColumn('products', 'code')) {
+            $searchColumns[] = 'products.code';
+        }
+        $this->searchFilter($query, $filters, $searchColumns);
+
+        return $query->selectRaw(<<<SQL
+            order_details.id as id,
+            'order_income' as source_key,
             ? as source_label,
-            DATE(COALESCE(order_payments.payment_date, order_payments.created_at)) as transaction_date,
+            DATE(orders.order_date) as transaction_date,
             orders.invoice_number as reference,
-            COALESCE(NULLIF(order_payments.note, ''), orders.remark) as description,
+            COALESCE(NULLIF(products.name, ''), NULLIF(orders.remark, ''), customers.name) as description,
             orders.shop_id as shop_id,
             shops.name as shop_name,
-            COALESCE(NULLIF(order_payments.payment_method, ''), orders.pay_way) as payment_method,
+            NULLIF(orders.pay_way, '') as payment_method,
             NULL as expense_type,
-            order_payments.amount as income_amount,
+            {$sellExpr} as selling_price,
+            {$costExpr} as product_cost,
+            {$qtyExpr} as item_qty,
+            {$marginExpr} as income_amount,
             0 as expense_amount
-        SQL, [__('income_expense_report.source.sales')]);
+        SQL, [__('income_expense_report.source.order_income')]);
     }
 
-    private function otherIncomePayments(string $fromDate, string $toDate, array $filters): Builder
+    private function orderSellingPriceExpression(): string
     {
-        $date = 'COALESCE(other_income_payments.payment_date, other_income_payments.created_at)';
-        $query = DB::table('other_income_payments')
-            ->join('other_incomes', 'other_incomes.id', '=', 'other_income_payments.other_income_id')
+        $hasPricingMethod = Schema::hasColumn('order_details', 'pricing_method');
+        $hasUnitPrice = Schema::hasColumn('order_details', 'unit_price');
+        $hasDiscount = Schema::hasColumn('order_details', 'product_discount');
+        $hasDiscountType = Schema::hasColumn('order_details', 'product_discount_type');
+
+        $basePrice = 'COALESCE(order_details.price, 0)';
+        $clauses = [];
+
+        if ($hasPricingMethod && $hasUnitPrice) {
+            $clauses[] = "WHEN order_details.pricing_method = 'auto_unit_price_v1' AND order_details.unit_price IS NOT NULL THEN (CASE WHEN order_details.unit_price < 0 THEN 0 ELSE order_details.unit_price END)";
+        }
+
+        if ($hasDiscount && $hasDiscountType) {
+            $clauses[] = "WHEN LOWER(COALESCE(order_details.product_discount_type, '')) = 'percent' THEN (CASE WHEN ({$basePrice} - ({$basePrice} * COALESCE(order_details.product_discount, 0) / 100.0)) < 0 THEN 0 ELSE ({$basePrice} - ({$basePrice} * COALESCE(order_details.product_discount, 0) / 100.0)) END)";
+            $clauses[] = "WHEN LOWER(COALESCE(order_details.product_discount_type, '')) = 'usd' THEN (CASE WHEN ({$basePrice} - COALESCE(order_details.product_discount, 0)) < 0 THEN 0 ELSE ({$basePrice} - COALESCE(order_details.product_discount, 0)) END)";
+        }
+
+        if ($clauses === []) {
+            return "(CASE WHEN {$basePrice} < 0 THEN 0 ELSE {$basePrice} END)";
+        }
+
+        return '(CASE ' . implode(' ', $clauses) . " ELSE (CASE WHEN {$basePrice} < 0 THEN 0 ELSE {$basePrice} END) END)";
+    }
+
+    private function otherIncomes(string $fromDate, string $toDate, array $filters): Builder
+    {
+        $hasPaymentTable = Schema::hasTable('other_income_payments');
+        $paymentMethodExpr = $hasPaymentTable
+            ? "(SELECT oip.payment_method FROM other_income_payments oip WHERE oip.other_income_id = other_incomes.id AND oip.deleted_at IS NULL AND oip.payment_method IS NOT NULL AND oip.payment_method <> '' ORDER BY oip.id ASC LIMIT 1)"
+            : 'NULL';
+
+        $query = DB::table('other_incomes')
             ->leftJoin('other_income_categories', 'other_income_categories.id', '=', 'other_incomes.category_id')
             ->leftJoin('suppliers', 'suppliers.id', '=', 'other_incomes.supplier_id')
             ->leftJoin('shops', 'shops.id', '=', 'other_incomes.shop_id')
-            ->whereNull('other_income_payments.deleted_at')
             ->whereNull('other_incomes.deleted_at')
-            ->where('other_incomes.status', 1);
+            ->where('other_incomes.status', 1)
+            ->whereNotNull('other_incomes.income_date');
 
-        $this->dateRange($query, $date, $fromDate, $toDate);
+        $this->dateRange($query, 'other_incomes.income_date', $fromDate, $toDate);
         $this->shopFilter($query, 'other_incomes.shop_id', $filters);
         $this->ownerFilter($query, 'other_incomes.created_by');
-        $this->paymentMethodFilter($query, 'other_income_payments.payment_method', $filters);
+        if (!empty($filters['payment_method']) && $filters['payment_method'] !== 'all') {
+            if (!$hasPaymentTable) {
+                $query->whereRaw('1 = 0');
+            } else {
+                $this->paymentMethodFilter($query, "COALESCE({$paymentMethodExpr}, '')", $filters);
+            }
+        }
         $this->searchFilter($query, $filters, [
             'other_incomes.title', 'other_incomes.reference_no', 'other_incomes.description',
-            'other_income_payments.payment_number', 'other_income_payments.reference_no',
-            'other_income_payments.note', 'other_income_categories.name', 'suppliers.name',
-            'shops.name', 'other_income_payments.amount',
+            'other_income_categories.name', 'suppliers.name', 'shops.name', 'other_incomes.received_amount',
         ]);
 
-        return $query->selectRaw(<<<'SQL'
-            other_income_payments.id as id,
+        return $query->selectRaw(<<<SQL
+            other_incomes.id as id,
             'other_income' as source_key,
             ? as source_label,
-            DATE(COALESCE(other_income_payments.payment_date, other_income_payments.created_at)) as transaction_date,
-            COALESCE(NULLIF(other_income_payments.payment_number, ''), other_incomes.reference_no) as reference,
-            COALESCE(NULLIF(other_income_payments.note, ''), other_incomes.title, other_income_categories.name) as description,
+            DATE(other_incomes.income_date) as transaction_date,
+            NULLIF(other_incomes.reference_no, '') as reference,
+            COALESCE(NULLIF(other_incomes.title, ''), NULLIF(other_income_categories.name, ''), other_incomes.description) as description,
             other_incomes.shop_id as shop_id,
             shops.name as shop_name,
-            other_income_payments.payment_method as payment_method,
+            {$paymentMethodExpr} as payment_method,
             NULL as expense_type,
-            other_income_payments.amount as income_amount,
+            NULL as selling_price,
+            NULL as product_cost,
+            NULL as item_qty,
+            COALESCE(other_incomes.received_amount, 0) as income_amount,
             0 as expense_amount
         SQL, [__('income_expense_report.source.other_income')]);
     }
@@ -324,46 +379,12 @@ class IncomeExpenseReportService
             shops.name as shop_name,
             NULL as payment_method,
             staff_expenses.type as expense_type,
+            NULL as selling_price,
+            NULL as product_cost,
+            NULL as item_qty,
             0 as income_amount,
             CASE WHEN LOWER(staff_expenses.type) = 'deduction' THEN -staff_expenses.amount ELSE staff_expenses.amount END as expense_amount
         SQL, [__('income_expense_report.source.staff_expense')]);
-    }
-
-    private function purchasePayments(string $fromDate, string $toDate, array $filters): Builder
-    {
-        $date = 'COALESCE(purchase_payments.payment_date, purchase_payments.created_at)';
-        $query = DB::table('purchase_payments')
-            ->join('purchases', 'purchases.id', '=', 'purchase_payments.purchase_id')
-            ->leftJoin('suppliers', 'suppliers.id', '=', 'purchases.supplier_id')
-            ->leftJoin('shops', 'shops.id', '=', 'purchases.shop_id')
-            ->whereNull('purchase_payments.deleted_at')
-            ->whereNull('purchases.deleted_at')
-            ->where('purchases.status', 1);
-
-        $this->dateRange($query, $date, $fromDate, $toDate);
-        $this->shopFilter($query, 'purchases.shop_id', $filters);
-        $this->ownerFilter($query, 'purchases.created_by');
-        $this->paymentMethodFilter($query, 'purchase_payments.payment_method', $filters);
-        $this->searchFilter($query, $filters, [
-            'purchases.purchase_number', 'purchases.reference_no', 'purchases.remark',
-            'purchase_payments.payment_number', 'purchase_payments.reference_no',
-            'purchase_payments.note', 'suppliers.name', 'shops.name', 'purchase_payments.amount',
-        ]);
-
-        return $query->selectRaw(<<<'SQL'
-            purchase_payments.id as id,
-            'stock_purchase' as source_key,
-            ? as source_label,
-            DATE(COALESCE(purchase_payments.payment_date, purchase_payments.created_at)) as transaction_date,
-            COALESCE(NULLIF(purchase_payments.payment_number, ''), purchases.purchase_number) as reference,
-            COALESCE(NULLIF(purchase_payments.note, ''), purchases.remark, suppliers.name) as description,
-            purchases.shop_id as shop_id,
-            shops.name as shop_name,
-            purchase_payments.payment_method as payment_method,
-            NULL as expense_type,
-            0 as income_amount,
-            purchase_payments.amount as expense_amount
-        SQL, [__('income_expense_report.source.stock_purchase')]);
     }
 
     private function dateRange(Builder $query, string $expression, string $fromDate, string $toDate): void
@@ -414,8 +435,24 @@ class IncomeExpenseReportService
     private function formatRow(object $row, int $index): array
     {
         $date = $row->transaction_date ? Carbon::parse($row->transaction_date) : null;
-        $income = (float) $row->income_amount;
-        $expense = (float) $row->expense_amount;
+        $income = round((float) $row->income_amount, 2);
+        $expense = round((float) $row->expense_amount, 2);
+        $netAmount = round($income - $expense, 2);
+
+        $description = $row->description ?: $row->source_label;
+        if ($row->source_key === 'order_income' && $row->selling_price !== null && $row->product_cost !== null && $row->item_qty !== null) {
+            $qtyFormatted = rtrim(rtrim(number_format((float) $row->item_qty, 2, '.', ''), '0'), '.');
+            if ($qtyFormatted === '' || $qtyFormatted === '-0') {
+                $qtyFormatted = '0';
+            }
+            $description = sprintf(
+                '%s (%s × [$%s − $%s])',
+                $description,
+                $qtyFormatted,
+                number_format((float) $row->selling_price, 2),
+                number_format((float) $row->product_cost, 2)
+            );
+        }
 
         return [
             'index' => $index,
@@ -426,7 +463,7 @@ class IncomeExpenseReportService
             'transaction_date' => $date?->format('Y-m-d'),
             'transaction_date_formatted' => $date?->format('d M Y') ?? '—',
             'reference' => $row->reference ?: ('#' . $row->id),
-            'description' => $row->description ?: $row->source_label,
+            'description' => $description,
             'shop_id' => $row->shop_id ? (int) $row->shop_id : null,
             'shop_name' => $row->shop_name ?: __('income_expense_report.filter.head_office'),
             'payment_method' => $row->payment_method ?: '—',
@@ -434,9 +471,12 @@ class IncomeExpenseReportService
             'expense_type_label' => $row->expense_type
                 ? __('staff_expense.type.' . strtolower((string) $row->expense_type))
                 : '—',
+            'selling_price' => $row->selling_price !== null ? round((float) $row->selling_price, 2) : null,
+            'product_cost' => $row->product_cost !== null ? round((float) $row->product_cost, 2) : null,
+            'qty' => $row->item_qty !== null ? round((float) $row->item_qty, 2) : null,
             'income_amount' => $income,
             'expense_amount' => $expense,
-            'net_amount' => $income - $expense,
+            'net_amount' => $netAmount,
         ];
     }
 

@@ -28,6 +28,7 @@
     $emptyRowsCount = max(0, $minRows - $details->count());
     $invoicePreviousBalance = $invoicePreviousBalance ?? (float) ($order?->previous_balance ?? 0);
     $printAreaId = $printAreaId ?? "posInvoicePrintArea_{$printLocale}";
+    $showLogo = isset($showLogo) ? (bool) $showLogo : true;
 @endphp
 
 <style>
@@ -46,9 +47,13 @@
 .inv-signature-col .sig-action-label {
     font-size: 11.5px !important;
 }
+.inv-logo-hidden .inv-shop-logo-img,
+.print-hide-logo .inv-shop-logo-img {
+    display: none !important;
+}
 </style>
 
-<div class="pos-invoice-sheet" id="{{ $printAreaId }}">
+<div class="pos-invoice-sheet{{ $showLogo ? '' : ' inv-logo-hidden' }}" id="{{ $printAreaId }}">
     <!-- Invoice Header Block -->
     <div class="inv-header-row">
         <!-- Left: Logo & Company Name -->

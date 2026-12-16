@@ -23,6 +23,15 @@ class OrderBulkPrintRequest extends FormRequest
             $this->merge(['print_locale' => app()->getLocale() === 'km' ? 'km' : 'en']);
         }
 
+        if ($this->has('show_logo') && is_string($this->show_logo)) {
+            $val = strtolower(trim($this->show_logo));
+            if ($val === 'true') {
+                $this->merge(['show_logo' => true]);
+            } elseif ($val === 'false') {
+                $this->merge(['show_logo' => false]);
+            }
+        }
+
         if (is_string($this->order_ids)) {
             $decoded = json_decode($this->order_ids, true);
             if (is_array($decoded)) {
@@ -41,6 +50,7 @@ class OrderBulkPrintRequest extends FormRequest
         return [
             'document_type' => 'required|in:invoice,delivery_slip,delivery_slip_v1,delivery_slip_v2,consolidated,consolidated_v2',
             'print_locale' => 'required|in:en,km',
+            'show_logo' => 'nullable|boolean',
             'order_ids' => 'required|array|min:1|max:' . $maxOrders,
             'order_ids.*' => 'required|integer|min:1|distinct',
             'status' => 'nullable|string',

@@ -35,7 +35,7 @@ return [
     'lookups' => [
         'product-by-shop' => ['product', 'order', 'shop'],
         'customer' => ['customer', 'order', 'report-sales'],
-        'supplier' => ['supplier', 'stock-in', 'stock-out', 'stock-transfer', 'other-income', 'report-consolidated-product-quantity'],
+        'supplier' => ['supplier', 'stock-in', 'stock-out', 'stock-transfer', 'other-income'],
         'stock-product' => ['stock-in', 'stock-out', 'stock-transfer', 'stock-on-hand', 'stock-movement', 'report-inventory'],
         'stock-shop' => ['stock-in', 'stock-out', 'stock-transfer', 'stock-on-hand', 'stock-movement', 'report-inventory'],
         'shopNotIn' => ['stock-transfer'],
