@@ -213,7 +213,7 @@ class IncomeExpenseReportService
     private function orderIncome(string $fromDate, string $toDate, array $filters): Builder
     {
         $costExpr = Schema::hasColumn('products', 'cost') ? 'COALESCE(products.cost, 0)' : '0';
-        $sellExpr = $this->orderSellingPriceExpression();
+        $sellExpr = 'COALESCE(order_details.price, 0)';
         $qtyExpr = 'COALESCE(order_details.qty, 0)';
         $marginExpr = "(({$sellExpr} - {$costExpr}) * {$qtyExpr})";
 
@@ -269,32 +269,6 @@ class IncomeExpenseReportService
             {$marginExpr} as income_amount,
             0 as expense_amount
         SQL, [__('income_expense_report.source.order_income')]);
-    }
-
-    private function orderSellingPriceExpression(): string
-    {
-        $hasPricingMethod = Schema::hasColumn('order_details', 'pricing_method');
-        $hasUnitPrice = Schema::hasColumn('order_details', 'unit_price');
-        $hasDiscount = Schema::hasColumn('order_details', 'product_discount');
-        $hasDiscountType = Schema::hasColumn('order_details', 'product_discount_type');
-
-        $basePrice = 'COALESCE(order_details.price, 0)';
-        $clauses = [];
-
-        if ($hasPricingMethod && $hasUnitPrice) {
-            $clauses[] = "WHEN order_details.pricing_method = 'auto_unit_price_v1' AND order_details.unit_price IS NOT NULL THEN (CASE WHEN order_details.unit_price < 0 THEN 0 ELSE order_details.unit_price END)";
-        }
-
-        if ($hasDiscount && $hasDiscountType) {
-            $clauses[] = "WHEN LOWER(COALESCE(order_details.product_discount_type, '')) = 'percent' THEN (CASE WHEN ({$basePrice} - ({$basePrice} * COALESCE(order_details.product_discount, 0) / 100.0)) < 0 THEN 0 ELSE ({$basePrice} - ({$basePrice} * COALESCE(order_details.product_discount, 0) / 100.0)) END)";
-            $clauses[] = "WHEN LOWER(COALESCE(order_details.product_discount_type, '')) = 'usd' THEN (CASE WHEN ({$basePrice} - COALESCE(order_details.product_discount, 0)) < 0 THEN 0 ELSE ({$basePrice} - COALESCE(order_details.product_discount, 0)) END)";
-        }
-
-        if ($clauses === []) {
-            return "(CASE WHEN {$basePrice} < 0 THEN 0 ELSE {$basePrice} END)";
-        }
-
-        return '(CASE ' . implode(' ', $clauses) . " ELSE (CASE WHEN {$basePrice} < 0 THEN 0 ELSE {$basePrice} END) END)";
     }
 
     private function otherIncomes(string $fromDate, string $toDate, array $filters): Builder

@@ -118,9 +118,9 @@ class IncomeExpenseReportTest extends TestCase
         DB::table('order_details')->insert([
             // Product A: ($11.90 - $10.90) * 1 = $1.00
             ['id' => 1, 'order_id' => 1, 'product_id' => 1, 'type' => 'product', 'is_bonus' => false, 'price' => 11.90, 'original_price' => 11.90, 'unit_price' => 11.90, 'pricing_method' => 'auto_unit_price_v1', 'qty' => 1, 'product_discount' => 0, 'product_discount_type' => null, 'created_at' => now(), 'updated_at' => now(), 'deleted_at' => null],
-            // Product B with custom unit price: ($8.50 - $5.00) * 2 = $7.00
+            // Product B with custom unit price: uses raw order_details.price ($12.00 - $5.00) * 2 = $14.00
             ['id' => 2, 'order_id' => 1, 'product_id' => 2, 'type' => 'product', 'is_bonus' => false, 'price' => 12.00, 'original_price' => 12.00, 'unit_price' => 8.50, 'pricing_method' => 'auto_unit_price_v1', 'qty' => 2, 'product_discount' => 3.50, 'product_discount_type' => 'usd', 'created_at' => now(), 'updated_at' => now(), 'deleted_at' => null],
-            // Product C legacy 20% discount: ($8.00 - $4.00) * 1 = $4.00
+            // Product C legacy 20% discount: uses raw order_details.price ($10.00 - $4.00) * 1 = $6.00
             ['id' => 3, 'order_id' => 1, 'product_id' => 3, 'type' => 'product', 'is_bonus' => false, 'price' => 10.00, 'original_price' => null, 'unit_price' => null, 'pricing_method' => null, 'qty' => 1, 'product_discount' => 20, 'product_discount_type' => 'percent', 'created_at' => now(), 'updated_at' => now(), 'deleted_at' => null],
             // Bonus item must be excluded ($0.00 impact)
             ['id' => 4, 'order_id' => 1, 'product_id' => 1, 'type' => 'product', 'is_bonus' => true, 'price' => 0, 'original_price' => 0, 'unit_price' => 0, 'pricing_method' => 'bonus', 'qty' => 3, 'product_discount' => 0, 'product_discount_type' => null, 'created_at' => now(), 'updated_at' => now(), 'deleted_at' => null],
@@ -171,26 +171,34 @@ class IncomeExpenseReportTest extends TestCase
         // 3 active non-bonus order details + 1 active other income + 2 active staff expenses = 6 rows
         $response->assertJsonCount(6, 'rows');
         $response->assertJsonPath('summary.transactions_count', 6);
-        // Order income = 1.00 + 7.00 + 4.00 = 12.00
-        $response->assertJsonPath('summary.order_income', 12);
+        // Order income = 1.00 + 14.00 + 6.00 = 21.00
+        $response->assertJsonPath('summary.order_income', 21);
         $response->assertJsonPath('summary.other_income', 40);
-        // Total income = 12.00 + 40.00 = 52.00
-        $response->assertJsonPath('summary.total_income', 52);
+        // Total income = 21.00 + 40.00 = 61.00
+        $response->assertJsonPath('summary.total_income', 61);
         $response->assertJsonPath('summary.staff_expense_gross', 20);
         $response->assertJsonPath('summary.staff_deductions', 5);
         $response->assertJsonPath('summary.staff_expenses', 15);
         // Total expense = Total staff expense = 15.00 (Stock purchases ignored)
         $response->assertJsonPath('summary.total_expenses', 15);
-        // Net income = 52.00 - 15.00 = 37.00
-        $response->assertJsonPath('summary.net_income', 37);
+        // Net income = 61.00 - 15.00 = 46.00
+        $response->assertJsonPath('summary.net_income', 46);
 
         $rows = $response->json('rows');
         $productA = collect($rows)->firstWhere('id', 1);
         $this->assertSame('order_income', $productA['source_key']);
         $this->assertSame('2026-10-18', $productA['transaction_date']);
         $this->assertSame('INV-100', $productA['reference']);
-        $this->assertSame('Product A (1 × [$11.90 − $10.90])', $productA['description']);
+        $this->assertSame('Product A (INV-100)', $productA['description']);
         $this->assertEquals(1.0, $productA['income_amount']);
+
+        $productB = collect($rows)->firstWhere('id', 2);
+        $this->assertEquals(12.0, $productB['selling_price']);
+        $this->assertEquals(14.0, $productB['income_amount']);
+
+        $productC = collect($rows)->firstWhere('id', 3);
+        $this->assertEquals(10.0, $productC['selling_price']);
+        $this->assertEquals(6.0, $productC['income_amount']);
 
         $otherIncome = collect($rows)->firstWhere('source_key', 'other_income');
         $this->assertSame('2026-10-18', $otherIncome['transaction_date']);
@@ -211,11 +219,11 @@ class IncomeExpenseReportTest extends TestCase
         $this->getJson(route('admin-report-income-expense-report', [
             'view_mode' => 'daily', 'grouping' => 'grouped', 'from_date' => '2026-10-18', 'to_date' => '2026-10-18',
         ]))->assertOk()->assertJsonCount(1, 'rows')
-            ->assertJsonPath('rows.0.order_income', 12)
+            ->assertJsonPath('rows.0.order_income', 21)
             ->assertJsonPath('rows.0.other_income', 40)
-            ->assertJsonPath('rows.0.total_income', 52)
+            ->assertJsonPath('rows.0.total_income', 61)
             ->assertJsonPath('rows.0.total_expenses', 15)
-            ->assertJsonPath('rows.0.net_income', 37);
+            ->assertJsonPath('rows.0.net_income', 46);
 
         $this->getJson(route('admin-report-income-expense-report', [
             'view_mode' => 'monthly', 'grouping' => 'grouped', 'year' => 2026, 'from_month' => 10, 'to_month' => 10,
@@ -279,9 +287,9 @@ class IncomeExpenseReportTest extends TestCase
             ['id' => 4, 'shop_id' => 1, 'customer_id' => 1, 'created_by' => 5, 'invoice_number' => 'INV-LOSS', 'payment_status' => 'Paid', 'pay_way' => 'Cash', 'order_date' => '2026-11-05 16:45:00', 'created_at' => now(), 'updated_at' => now()],
         ]);
         DB::table('order_details')->insert([
-            // Below cost auto_unit_price_v1: ($9.00 - $10.90) * 2 = -$3.80
-            ['id' => 8, 'order_id' => 4, 'product_id' => 1, 'type' => 'product', 'is_bonus' => false, 'price' => 12.00, 'original_price' => 12.00, 'unit_price' => 9.00, 'pricing_method' => 'auto_unit_price_v1', 'qty' => 2, 'product_discount' => 3.00, 'product_discount_type' => 'usd', 'created_at' => now(), 'updated_at' => now(), 'deleted_at' => null],
-            // Legacy USD discount: ($10.00 - $2.50 - $5.00) * 1 = +$2.50
+            // Below cost raw order_details.price (ignores higher unit_price): ($8.00 - $10.90) * 2 = -$5.80
+            ['id' => 8, 'order_id' => 4, 'product_id' => 1, 'type' => 'product', 'is_bonus' => false, 'price' => 8.00, 'original_price' => 12.00, 'unit_price' => 9.00, 'pricing_method' => 'auto_unit_price_v1', 'qty' => 2, 'product_discount' => 3.00, 'product_discount_type' => 'usd', 'created_at' => now(), 'updated_at' => now(), 'deleted_at' => null],
+            // Legacy USD discount ignored in favor of raw order_details.price: ($10.00 - $5.00) * 1 = +$5.00
             ['id' => 9, 'order_id' => 4, 'product_id' => 2, 'type' => 'product', 'is_bonus' => false, 'price' => 10.00, 'original_price' => null, 'unit_price' => null, 'pricing_method' => null, 'qty' => 1, 'product_discount' => 2.50, 'product_discount_type' => 'usd', 'created_at' => now(), 'updated_at' => now(), 'deleted_at' => null],
         ]);
         // Other Income with no rows in other_income_payments should still count by income_date and received_amount
@@ -296,11 +304,11 @@ class IncomeExpenseReportTest extends TestCase
             'view_mode' => 'daily', 'grouping' => 'grouped', 'from_date' => '2026-11-05', 'to_date' => '2026-11-05',
         ]))->assertOk();
 
-        // Order income = -3.80 + 2.50 = -1.30; Other income = 10.00; Total income = 8.70; Total expense = 15.00; Net income = -6.30
-        $response->assertJsonPath('summary.order_income', -1.3);
+        // Order income = -5.80 + 5.00 = -0.80; Other income = 10.00; Total income = 9.20; Total expense = 15.00; Net income = -5.80
+        $response->assertJsonPath('summary.order_income', -0.8);
         $response->assertJsonPath('summary.other_income', 10);
-        $response->assertJsonPath('summary.total_income', 8.7);
+        $response->assertJsonPath('summary.total_income', 9.2);
         $response->assertJsonPath('summary.total_expenses', 15);
-        $response->assertJsonPath('summary.net_income', -6.3);
+        $response->assertJsonPath('summary.net_income', -5.8);
     }
 }
