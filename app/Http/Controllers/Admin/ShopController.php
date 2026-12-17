@@ -259,11 +259,13 @@ class ShopController extends Controller
         try {
             ShopProduct::where('shop_id', $shopId)->where('id', $shopProductId)->firstOrFail()->delete();
             DB::commit();
-            Session::flash('success', __('shop.message.delete_success'));
+            $message = __('shop.message.delete_success');
+            Session::flash('success', $message);
 
             return response()->json([
                 'message' => 'success',
                 'status' => 200,
+                'successMessage' => $message,
             ]);
         } catch (Throwable $e) {
             DB::rollBack();
@@ -282,11 +284,13 @@ class ShopController extends Controller
         try {
             ShopProduct::withTrashed()->where('shop_id', $shopId)->where('id', $shopProductId)->firstOrFail()->restore();
             DB::commit();
-            Session::flash('success', __('shop.message.restore_success'));
+            $message = __('shop.message.restore_success');
+            Session::flash('success', $message);
 
             return response()->json([
                 'message' => 'success',
                 'status' => 200,
+                'successMessage' => $message,
             ]);
         } catch (Throwable $e) {
             DB::rollBack();
@@ -305,11 +309,13 @@ class ShopController extends Controller
         try {
             ShopProduct::withTrashed()->where('shop_id', $shopId)->where('id', $shopProductId)->firstOrFail()->forceDelete();
             DB::commit();
-            Session::flash('success', __('shop.message.destroy_success'));
+            $message = __('shop.message.destroy_success');
+            Session::flash('success', $message);
 
             return response()->json([
                 'message' => 'success',
                 'status' => 200,
+                'successMessage' => $message,
             ]);
         } catch (Throwable $e) {
             DB::rollBack();

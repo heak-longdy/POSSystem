@@ -241,9 +241,10 @@ class StockTransferController extends Controller
             }
 
             DB::commit();
-            Session::flash('success', (int) $status === 2 ? __('stock_transfer.message.disable_success') : __('stock_transfer.message.enable_success'));
+            $message = (int) $status === 2 ? __('stock_transfer.message.disable_success') : __('stock_transfer.message.enable_success');
+            Session::flash('success', $message);
 
-            return response()->json(['message' => 'success', 'status' => 200]);
+            return response()->json(['message' => 'success', 'status' => 200, 'successMessage' => $message]);
         } catch (ValidationException $e) {
             DB::rollBack();
             return response()->json(['message' => 'unsuccess', 'errors' => $e->errors()], 422);
@@ -267,9 +268,10 @@ class StockTransferController extends Controller
             $stockTransfer->delete();
 
             DB::commit();
-            Session::flash('success', __('stock_transfer.message.delete_success'));
+            $message = __('stock_transfer.message.delete_success');
+            Session::flash('success', $message);
 
-            return response()->json(['message' => 'success', 'status' => 200]);
+            return response()->json(['message' => 'success', 'status' => 200, 'successMessage' => $message]);
         } catch (ValidationException $e) {
             DB::rollBack();
             return response()->json(['message' => 'unsuccess', 'errors' => $e->errors()], 422);
@@ -293,9 +295,10 @@ class StockTransferController extends Controller
             }
 
             DB::commit();
-            Session::flash('success', __('stock_transfer.message.restore_success'));
+            $message = __('stock_transfer.message.restore_success');
+            Session::flash('success', $message);
 
-            return response()->json(['message' => 'success', 'status' => 200]);
+            return response()->json(['message' => 'success', 'status' => 200, 'successMessage' => $message]);
         } catch (ValidationException $e) {
             DB::rollBack();
             return response()->json(['message' => 'unsuccess', 'errors' => $e->errors()], 422);
@@ -320,9 +323,10 @@ class StockTransferController extends Controller
             $stockTransfer->forceDelete();
 
             DB::commit();
-            Session::flash('success', __('stock_transfer.message.destroy_success'));
+            $message = __('stock_transfer.message.destroy_success');
+            Session::flash('success', $message);
 
-            return response()->json(['message' => 'success', 'status' => 200]);
+            return response()->json(['message' => 'success', 'status' => 200, 'successMessage' => $message]);
         } catch (ValidationException $e) {
             DB::rollBack();
             return response()->json(['message' => 'unsuccess', 'errors' => $e->errors()], 422);

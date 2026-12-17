@@ -235,9 +235,10 @@ class StockOutController extends Controller
             }
 
             DB::commit();
-            Session::flash('success', (int) $status === 2 ? __('stock_out.message.disable_success') : __('stock_out.message.enable_success'));
+            $message = (int) $status === 2 ? __('stock_out.message.disable_success') : __('stock_out.message.enable_success');
+            Session::flash('success', $message);
 
-            return response()->json(['message' => 'success', 'status' => 200]);
+            return response()->json(['message' => 'success', 'status' => 200, 'successMessage' => $message]);
         } catch (ValidationException $e) {
             DB::rollBack();
             return response()->json(['message' => 'unsuccess', 'errors' => $e->errors()], 422);
@@ -261,9 +262,10 @@ class StockOutController extends Controller
             $stockOut->delete();
 
             DB::commit();
-            Session::flash('success', __('stock_out.message.delete_success'));
+            $message = __('stock_out.message.delete_success');
+            Session::flash('success', $message);
 
-            return response()->json(['message' => 'success', 'status' => 200]);
+            return response()->json(['message' => 'success', 'status' => 200, 'successMessage' => $message]);
         } catch (ValidationException $e) {
             DB::rollBack();
             return response()->json(['message' => 'unsuccess', 'errors' => $e->errors()], 422);
@@ -287,9 +289,10 @@ class StockOutController extends Controller
             }
 
             DB::commit();
-            Session::flash('success', __('stock_out.message.restore_success'));
+            $message = __('stock_out.message.restore_success');
+            Session::flash('success', $message);
 
-            return response()->json(['message' => 'success', 'status' => 200]);
+            return response()->json(['message' => 'success', 'status' => 200, 'successMessage' => $message]);
         } catch (ValidationException $e) {
             DB::rollBack();
             return response()->json(['message' => 'unsuccess', 'errors' => $e->errors()], 422);
@@ -314,9 +317,10 @@ class StockOutController extends Controller
             $stockOut->forceDelete();
 
             DB::commit();
-            Session::flash('success', __('stock_out.message.destroy_success'));
+            $message = __('stock_out.message.destroy_success');
+            Session::flash('success', $message);
 
-            return response()->json(['message' => 'success', 'status' => 200]);
+            return response()->json(['message' => 'success', 'status' => 200, 'successMessage' => $message]);
         } catch (ValidationException $e) {
             DB::rollBack();
             return response()->json(['message' => 'unsuccess', 'errors' => $e->errors()], 422);

@@ -151,6 +151,7 @@ class GeneralTransactionController extends Controller
             return response()->json([
                 'message' => 'success',
                 'status' => 200,
+                'successMessage' => $message,
             ]);
         }
 
@@ -172,6 +173,7 @@ class GeneralTransactionController extends Controller
             return response()->json([
                 'message' => 'success',
                 'status' => 200,
+                'successMessage' => $message,
             ]);
         }
 
@@ -192,6 +194,7 @@ class GeneralTransactionController extends Controller
             return response()->json([
                 'message' => 'success',
                 'status' => 200,
+                'successMessage' => $message,
             ]);
         }
 
@@ -216,6 +219,7 @@ class GeneralTransactionController extends Controller
             return response()->json([
                 'message' => 'success',
                 'status' => 200,
+                'successMessage' => $message,
             ]);
         }
 

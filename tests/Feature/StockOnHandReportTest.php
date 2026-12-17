@@ -50,6 +50,7 @@ class StockOnHandReportTest extends TestCase
             $table->id();
             $table->string('name');
             $table->integer('status')->default(1);
+            $table->softDeletes();
             $table->timestamps();
         });
 

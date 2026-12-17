@@ -113,6 +113,14 @@
     </style>
     @include('admin::shared.header', ['header_name' => __('stock_out.title')])
     <div class="content-wrapper" id="app" x-data="xStockOutIndex">
+        @php
+            $stockOutTabQuery = request()->except(['page', 'status']);
+            $stockOutTabUrl = function ($tabStatus) use ($stockOutTabQuery, $routeName) {
+                $url = route('admin-' . $routeName . '-list', $tabStatus);
+
+                return empty($stockOutTabQuery) ? $url : $url . '?' . http_build_query($stockOutTabQuery);
+            };
+        @endphp
         @component('admin::components.listingData', [
             'routeName' => $routeName,
             'createName' => __('stock_out.button.create'),
@@ -123,10 +131,22 @@
             'showTabs' => true,
             'tabs' => [
                 [
-                    'label' => __('global.tab.all'),
-                    'icon' => 'bx bx-data',
-                    'url' => route('admin-' . $routeName . '-list', 1),
-                    'active' => true,
+                    'label' => __('global.tab.active'),
+                    'icon' => 'bx bx-check-circle',
+                    'url' => $stockOutTabUrl(1),
+                    'active' => (string) $status === '1',
+                ],
+                [
+                    'label' => __('global.tab.disable'),
+                    'icon' => 'bx bx-x-circle',
+                    'url' => $stockOutTabUrl(2),
+                    'active' => (string) $status === '2',
+                ],
+                [
+                    'label' => __('global.tab.trash'),
+                    'icon' => 'bx bx-trash-alt',
+                    'url' => $stockOutTabUrl('trash'),
+                    'active' => $status === 'trash',
                 ],
             ],
             'exportAction' => 'excel()',
@@ -157,6 +177,46 @@
                             'action' => [
                                 ['url' => 'view', 'title' => __('global.action.view'), 'icon' => 'visibility', 'type' => 'link'],
                                 ['url' => 'edit', 'title' => __('global.action.edit'), 'icon' => 'edit', 'type' => 'link'],
+                                [
+                                    'url' => 'delete',
+                                    'title' => __('global.action.delete'),
+                                    'icon' => 'Delete',
+                                    'class' => 'text-danger',
+                                ],
+                            ],
+                        ],
+                        [
+                            'key' => 'disable',
+                            'action' => [
+                                [
+                                    'url' => 'status',
+                                    'title' => __('global.action.disable'),
+                                    'icon' => 'hide_source',
+                                    'class' => 'text-danger',
+                                ],
+                            ],
+                        ],
+                        [
+                            'key' => 'enable',
+                            'action' => [
+                                [
+                                    'url' => 'status',
+                                    'title' => __('global.action.enable'),
+                                    'icon' => 'refresh',
+                                ],
+                            ],
+                        ],
+                        [
+                            'key' => 'trash',
+                            'action' => [
+                                ['url' => 'view', 'title' => __('global.action.view'), 'icon' => 'visibility', 'type' => 'link'],
+                                ['url' => 'restore', 'title' => __('global.action.restore'), 'icon' => 'settings_backup_restore'],
+                                [
+                                    'url' => 'destroy',
+                                    'title' => __('global.action.destroy'),
+                                    'icon' => 'Delete',
+                                    'class' => 'text-danger',
+                                ],
                             ],
                         ],
                     ],

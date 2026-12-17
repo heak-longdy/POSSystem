@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use Exception;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Facades\Auth;
@@ -34,6 +35,20 @@ class Tools
             return redirect()->back();
         }
     }
+    /**
+     * Flash a success message for full-page reloads and return it in JSON for MDI actions.
+     */
+    private function flashSuccessResponse(string $message)
+    {
+        Session::flash('success', $message);
+
+        return response()->json([
+            'message' => 'success',
+            'status' => 200,
+            'successMessage' => $message,
+        ]);
+    }
+
     public function onUpdateStatus($table, $id, $status, array $messages = []){
         DB::beginTransaction();
         try {
@@ -41,17 +56,17 @@ class Tools
                 "status" => $status,
                 "user"=>Auth::user()->id
             ];
-            $status = $status == 2 ? "Disable successful!" : "Enable successful!";
+            $defaultMessage = (int) $status === 2
+                ? __('global.message.disable_success')
+                : __('global.message.enable_success');
+            $successMessage = $messages['success'] ?? $defaultMessage;
             $table::where("id", $id)->update($item);
             DB::commit();
-            Session::flash('success', $messages['success'] ?? $status);
-            return response()->json([
-                'message'=>'success',
-                'status'=>200
-            ]);
+            return $this->flashSuccessResponse($successMessage);
         } catch (\Exception $e) {
             DB::rollback();
-            Session::flash('warning', $messages['warning'] ?? 'Status unsuccess!');
+            $warningMessage = $messages['warning'] ?? __('global.message.status_failed');
+            Session::flash('warning', $warningMessage);
             return response()->json([
                 'message'=>'unsuccess',
                 'status'=>404,
@@ -59,64 +74,67 @@ class Tools
             ], 400);
         }
     }
+    private function usesSoftDeletes($table): bool
+    {
+        return in_array(SoftDeletes::class, class_uses_recursive($table), true);
+    }
+
     public function onRestore($table, $id, array $messages = [])
     {
         DB::beginTransaction();
         try {
-            $table::withTrashed()->where('id', $id)->restore();
+            $query = $this->usesSoftDeletes($table) ? $table::withTrashed() : $table::query();
+            $record = $query->findOrFail($id);
+            if ($this->usesSoftDeletes($table)) {
+                $record->restore();
+            }
             DB::commit();
-            Session::flash('success', $messages['success'] ?? 'Restore success!');
-            return response()->json([
-                'message'=>'success',
-                'status'=>200
-            ]);
+            return $this->flashSuccessResponse($messages['success'] ?? __('global.message.restore_success'));
         } catch (\Exception $e) {
             DB::rollback();
-            Session::flash('warning', $messages['warning'] ?? 'Move to restore unsuccess!');
+            $warningMessage = $messages['warning'] ?? __('global.message.restore_failed');
+            Session::flash('warning', $warningMessage);
             return response()->json([
                 'message'=>'unsuccess',
                 'status'=>404,
-                'error'=>$messages['warning'] ?? $e
+                'error'=>$warningMessage
             ]);
         }
     }
     public function onDelete($table, $id, array $messages = []){
         DB::beginTransaction();
         try {
-            $table::where('id', $id)->delete();
+            $record = $table::findOrFail($id);
+            $record->delete();
             DB::commit();
-            Session::flash('success', $messages['success'] ?? __('global.message.delete_success'));
-            return response()->json([
-                'message'=>'success',
-                'status'=>200
-            ]);
-        } catch (Exception $e) {
+            return $this->flashSuccessResponse($messages['success'] ?? __('global.message.delete_success'));
+        } catch (\Exception $e) {
             DB::rollback();
-            Session::flash('warning', $messages['warning'] ?? __('global.message.delete_failed'));
+            $warningMessage = $messages['warning'] ?? __('global.message.delete_failed');
+            Session::flash('warning', $warningMessage);
             return response()->json([
                 'message'=>'unsuccess',
                 'status'=>404,
-                'error'=>$messages['warning'] ?? __('global.message.delete_failed')
+                'error'=>$warningMessage
             ]);
         }
     }
     public function onDestroy($table, $id, array $messages = []){
         DB::beginTransaction();
         try {
-            $table::where('id', $id)->forceDelete();
+            $query = $this->usesSoftDeletes($table) ? $table::withTrashed() : $table::query();
+            $record = $query->findOrFail($id);
+            $record->forceDelete();
             DB::commit();
-            Session::flash('success', $messages['success'] ?? __('global.message.delete_success'));
-            return response()->json([
-                'message'=>'success',
-                'status'=>200
-            ]);
+            return $this->flashSuccessResponse($messages['success'] ?? __('global.message.delete_success'));
         } catch (\Exception $e) {
             DB::rollback();
-            Session::flash('warning', $messages['warning'] ?? __('global.message.delete_failed'));
+            $warningMessage = $messages['warning'] ?? __('global.message.delete_failed');
+            Session::flash('warning', $warningMessage);
             return response()->json([
                 'message'=>'unsuccess',
                 'status'=>404,
-                'error'=>$messages['warning'] ?? __('global.message.delete_failed')
+                'error'=>$warningMessage
             ]);
         }
     }

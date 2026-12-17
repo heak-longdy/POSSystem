@@ -698,9 +698,14 @@ class PurchaseService
                 $si->forceDelete();
             }
 
-            $purchase->items()->forceDelete();
-            $purchase->receipts()->forceDelete();
-            $purchase->payments()->forceDelete();
+            $receiptIds = $purchase->receipts()->withTrashed()->pluck('id');
+            if ($receiptIds->isNotEmpty()) {
+                PurchaseReceiptItem::whereIn('purchase_receipt_id', $receiptIds)->delete();
+            }
+
+            $purchase->items()->withTrashed()->forceDelete();
+            $purchase->receipts()->withTrashed()->forceDelete();
+            $purchase->payments()->withTrashed()->forceDelete();
             $purchase->forceDelete();
 
             return true;

@@ -113,6 +113,14 @@
     </style>
     @include('admin::shared.header', ['header_name' => __('stock_transfer.title')])
     <div class="content-wrapper" id="app" x-data="xStockTransferIndex">
+        @php
+            $stockTransferTabQuery = request()->except(['page', 'status']);
+            $stockTransferTabUrl = function ($tabStatus) use ($stockTransferTabQuery, $routeName) {
+                $url = route('admin-' . $routeName . '-list', $tabStatus);
+
+                return empty($stockTransferTabQuery) ? $url : $url . '?' . http_build_query($stockTransferTabQuery);
+            };
+        @endphp
         @component('admin::components.listingData', [
             'routeName' => $routeName,
             'createName' => __('stock_transfer.button.create'),
@@ -121,14 +129,26 @@
             'filterView' => 'admin::pages.inventoryManagement.stockTransfer.filter',
             'filterData' => ['shop' => $shop],
             'showTabs' => true,
-                'tabs' => [
-                    [
-                        'label' => __('global.tab.all'),
-                        'icon' => 'bx bx-data',
-                        'url' => route('admin-' . $routeName . '-list', 1),
-                        'active' => true,
-                    ],
+            'tabs' => [
+                [
+                    'label' => __('global.tab.active'),
+                    'icon' => 'bx bx-check-circle',
+                    'url' => $stockTransferTabUrl(1),
+                    'active' => (string) $status === '1',
                 ],
+                [
+                    'label' => __('global.tab.disable'),
+                    'icon' => 'bx bx-x-circle',
+                    'url' => $stockTransferTabUrl(2),
+                    'active' => (string) $status === '2',
+                ],
+                [
+                    'label' => __('global.tab.trash'),
+                    'icon' => 'bx bx-trash-alt',
+                    'url' => $stockTransferTabUrl('trash'),
+                    'active' => $status === 'trash',
+                ],
+            ],
             'exportAction' => 'excel()',
             'exportUrl' => $exportUrl ?? (\Illuminate\Support\Facades\Route::has('admin-stock-transfer-export') ? route('admin-stock-transfer-export', request()->query()) : url('admin/stock-transfer/export' . (request()->query() ? '?' . http_build_query(request()->query()) : ''))),
             'exportLabel' => __('global.button.export'),
@@ -157,18 +177,48 @@
                             'action' => [
                                 ['url' => 'view', 'title' => __('global.action.view'), 'icon' => 'visibility', 'type' => 'link'],
                                 ['url' => 'edit', 'title' => __('global.action.edit'), 'icon' => 'edit', 'type' => 'link'],
-                                
+                                [
+                                    'url' => 'delete',
+                                    'title' => __('global.action.delete'),
+                                    'icon' => 'Delete',
+                                    'class' => 'text-danger',
+                                ],
                             ],
                         ],
-                        
-                            
-                            
-                        
+                        [
+                            'key' => 'disable',
+                            'action' => [
+                                [
+                                    'url' => 'status',
+                                    'title' => __('global.action.disable'),
+                                    'icon' => 'hide_source',
+                                    'class' => 'text-danger',
+                                ],
+                            ],
+                        ],
                         [
                             'key' => 'enable',
-                            'action' => [['url' => 'status', 'title' => __('global.action.enable'), 'icon' => 'refresh']],
+                            'action' => [
+                                [
+                                    'url' => 'status',
+                                    'title' => __('global.action.enable'),
+                                    'icon' => 'refresh',
+                                ],
+                            ],
                         ],
-
+                        [
+                            'key' => 'trash',
+                            'action' => [
+                                ['url' => 'view', 'title' => __('global.action.view'), 'icon' => 'visibility', 'type' => 'link'],
+                                ['url' => 'restore', 'title' => __('global.action.restore'), 'icon' => 'settings_backup_restore'],
+                                [
+                                    'url' => 'destroy',
+                                    'title' => __('global.action.destroy'),
+                                    'icon' => 'Delete',
+                                    'class' => 'text-danger',
+                                ],
+                            ],
+                        ],
                     ],
                 ],
             ],

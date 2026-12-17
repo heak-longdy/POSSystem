@@ -90,35 +90,40 @@
                 }
                 cb(urlRute);
             },
-            notifySuccess(message) {
-                if (typeof window.iziToast?.success === 'function') {
-                    window.iziToast.success({
-                        title: (window.workspaceTranslations && window.workspaceTranslations.success) || 'Success',
-                        message: message,
-                        position: 'topCenter',
-                        timeout: 3000,
-                        animateInside: true,
-                        transitionIn: 'fadeIn',
-                        progressBarEasing: 'linear',
-                        pauseOnHover: true
-                    });
+            showToast(method, title, message) {
+                if (!window.iziToast || typeof window.iziToast[method] !== 'function') {
+                    return false;
                 }
+
+                window.iziToast[method]({
+                    position: 'topCenter',
+                    timeout: 2500,
+                    animateInside: true,
+                    transitionIn: 'fadeIn',
+                    progressBarEasing: 'linear',
+                    pauseOnHover: true,
+                    ...(window.property || {}),
+                    title: title,
+                    message: message,
+                });
+
+                return true;
+            },
+            notifySuccess(message) {
+                this.showToast(
+                    'success',
+                    (window.workspaceTranslations && window.workspaceTranslations.success) || 'Success',
+                    message
+                );
             },
             notifyError(message) {
                 if (typeof this.data?.onError === 'function') {
                     this.data.onError(message);
-                } else if (window.iziToast) {
-                    window.iziToast.warning({
-                        title: (window.workspaceTranslations && window.workspaceTranslations.warning) || 'Warning',
-                        message: message,
-                        position: 'topCenter',
-                        timeout: 3000,
-                        animateInside: true,
-                        transitionIn: 'fadeIn',
-                        progressBarEasing: 'linear',
-                        pauseOnHover: true
-                    });
-                } else {
+                } else if (!this.showToast(
+                    'warning',
+                    (window.workspaceTranslations && window.workspaceTranslations.warning) || 'Warning',
+                    message
+                )) {
                     alert(message);
                 }
             },

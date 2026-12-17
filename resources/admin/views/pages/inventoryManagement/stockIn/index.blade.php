@@ -1157,6 +1157,40 @@
                     }
                 },
 
+                verifyDialog(data, typeAction, btn) {
+                    const id = data?.id;
+                    const poNumber = data?.purchase_number || (id ? `#${id}` : '');
+                    if (typeAction === 'delete') {
+                        return this.verifyDelete(id, poNumber);
+                    }
+                    if (typeAction === 'restore') {
+                        return this.verifyRestore(id, poNumber);
+                    }
+                    if (typeAction === 'destroy') {
+                        return this.verifyDestroy(id, poNumber);
+                    }
+
+                    const confirmTemplate = `{{ __('global.dialog.confirm_action', ['action' => '__ACTION__']) }}`;
+                    this.$store.confirmDialog.open({
+                        data: {
+                            message: confirmTemplate.replace('__ACTION__', btn),
+                            btnClose: `{{ __('action_button.cancel') }}`,
+                            btnSave: btn,
+                            item: data,
+                            urlName: `{{ $routeName }}`,
+                            typeAction: typeAction,
+                            digPosition: "posTop",
+                            class: "deleteDialog",
+                            width: "22rem"
+                        },
+                        afterClosed: (result) => {
+                            if (result) {
+                                reloadData(`{{ url()->full() }}`);
+                            }
+                        }
+                    });
+                },
+
                 verifyDelete(id, poNumber) {
                     this.$store.confirmDialog.open({
                         data: {

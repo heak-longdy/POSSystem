@@ -68,6 +68,12 @@ class OtherIncome extends Model
                 $model->payment_status = 'paid';
             }
         });
+
+        static::forceDeleting(function (self $model) {
+            OtherIncomePayment::withTrashed()
+                ->where('other_income_id', $model->id)
+                ->forceDelete();
+        });
     }
 
     // Relationships

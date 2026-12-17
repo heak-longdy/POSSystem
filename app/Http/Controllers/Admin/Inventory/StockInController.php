@@ -468,8 +468,9 @@ class StockInController extends Controller
             $purchase = Purchase::findOrFail($id);
             $purchase->update(['status' => $status]);
 
-            Session::flash('success', (int) $status === 2 ? __('stock_in.message.disable_success') : __('stock_in.message.enable_success'));
-            return response()->json(['message' => 'success', 'status' => 200]);
+            $message = (int) $status === 2 ? __('stock_in.message.disable_success') : __('stock_in.message.enable_success');
+            Session::flash('success', $message);
+            return response()->json(['message' => 'success', 'status' => 200, 'successMessage' => $message]);
         } catch (\Exception $e) {
             Session::flash('warning', __('stock_in.message.status_failed'));
             return response()->json(['message' => 'unsuccess', 'status' => 404]);
@@ -482,8 +483,9 @@ class StockInController extends Controller
             $purchase = Purchase::findOrFail($id);
             $this->purchaseService->deletePurchase($purchase);
 
-            Session::flash('success', __('stock_in.message.delete_success') ?? 'Purchase deleted successfully');
-            return response()->json(['message' => 'success', 'status' => 200]);
+            $message = __('stock_in.message.delete_success') ?? 'Purchase deleted successfully';
+            Session::flash('success', $message);
+            return response()->json(['message' => 'success', 'status' => 200, 'successMessage' => $message]);
         } catch (ValidationException $e) {
             $message = collect($e->errors())->flatten()->first() ?: ($e->getMessage() ?: __('stock_in.message.delete_failed'));
             Session::flash('warning', $message);
@@ -500,8 +502,9 @@ class StockInController extends Controller
             $purchase = Purchase::withTrashed()->findOrFail($id);
             $this->purchaseService->restorePurchase($purchase);
 
-            Session::flash('success', __('stock_in.message.restore_success') ?? 'Purchase restored successfully');
-            return response()->json(['message' => 'success', 'status' => 200]);
+            $message = __('stock_in.message.restore_success') ?? 'Purchase restored successfully';
+            Session::flash('success', $message);
+            return response()->json(['message' => 'success', 'status' => 200, 'successMessage' => $message]);
         } catch (\Exception $e) {
             Session::flash('warning', __('stock_in.message.restore_failed'));
             return response()->json(['message' => 'unsuccess', 'status' => 404]);
@@ -514,8 +517,9 @@ class StockInController extends Controller
             $purchase = Purchase::withTrashed()->findOrFail($id);
             $this->purchaseService->forceDeletePurchase($purchase);
 
-            Session::flash('success', __('stock_in.message.destroy_success') ?? 'Purchase permanently deleted');
-            return response()->json(['message' => 'success', 'status' => 200]);
+            $message = __('stock_in.message.destroy_success') ?? 'Purchase permanently deleted';
+            Session::flash('success', $message);
+            return response()->json(['message' => 'success', 'status' => 200, 'successMessage' => $message]);
         } catch (ValidationException $e) {
             $message = collect($e->errors())->flatten()->first() ?: ($e->getMessage() ?: __('stock_in.message.destroy_failed'));
             Session::flash('warning', $message);

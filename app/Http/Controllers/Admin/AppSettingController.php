@@ -172,6 +172,7 @@ class AppSettingController extends Controller
             return response()->json([
                 'message' => 'success',
                 'status' => 200,
+                'successMessage' => $message,
             ]);
         }
 
@@ -200,6 +201,7 @@ class AppSettingController extends Controller
             return response()->json([
                 'message' => 'success',
                 'status' => 200,
+                'successMessage' => $message,
             ]);
         }
 
@@ -224,6 +226,7 @@ class AppSettingController extends Controller
             return response()->json([
                 'message' => 'success',
                 'status' => 200,
+                'successMessage' => $message,
             ]);
         }
 
@@ -244,6 +247,7 @@ class AppSettingController extends Controller
             return response()->json([
                 'message' => 'success',
                 'status' => 200,
+                'successMessage' => $message,
             ]);
         }
 

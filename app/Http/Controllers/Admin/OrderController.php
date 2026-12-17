@@ -804,12 +804,22 @@ class OrderController extends Controller
 
         DB::beginTransaction();
         try {
-            $order = Order::with(['orderDetails', 'completedOutgoingBalanceTransfer', 'incomingBalanceTransfers'])->findOrFail($id);
+            $order = Order::with(['orderDetails', 'completedOutgoingBalanceTransfer', 'incomingBalanceTransfers'])
+                ->where('id', $id)
+                ->lockForUpdate()
+                ->firstOrFail();
             if ($order->isTransferred()) {
                 throw ValidationException::withMessages([
                     'order' => 'Cannot delete an order whose balance has been transferred to another order.',
                 ]);
             }
+
+            app(\App\Services\OrderBalanceTransferService::class)->reverseTransfersForOrder(
+                $order,
+                'Order deleted by user',
+                Auth::id()
+            );
+
             if ($order->payment_status !== 'Cancel') {
                 $this->reverseOrderEffects($order);
             }
@@ -818,9 +828,10 @@ class OrderController extends Controller
             $order->delete();
 
             DB::commit();
-            Session::flash('success', __('order.message.delete_success'));
+            $message = __('order.message.delete_success');
+            Session::flash('success', $message);
 
-            return response()->json(['message' => 'success', 'status' => 200]);
+            return response()->json(['message' => 'success', 'status' => 200, 'successMessage' => $message]);
         } catch (ValidationException $e) {
             DB::rollBack();
 
@@ -854,9 +865,10 @@ class OrderController extends Controller
             }
 
             DB::commit();
-            Session::flash('success', __('order.message.restore_success'));
+            $message = __('order.message.restore_success');
+            Session::flash('success', $message);
 
-            return response()->json(['message' => 'success', 'status' => 200]);
+            return response()->json(['message' => 'success', 'status' => 200, 'successMessage' => $message]);
         } catch (ValidationException $e) {
             DB::rollBack();
 
@@ -878,12 +890,32 @@ class OrderController extends Controller
 
         DB::beginTransaction();
         try {
-            $order = Order::withTrashed()->findOrFail($id);
-            $order->load('orderDetails');
+            $order = Order::withTrashed()
+                ->with(['orderDetails', 'completedOutgoingBalanceTransfer', 'incomingBalanceTransfers'])
+                ->where('id', $id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($order->isTransferred()) {
+                throw ValidationException::withMessages([
+                    'order' => 'Cannot permanently delete an order whose balance has been transferred to another order.',
+                ]);
+            }
+
+            app(\App\Services\OrderBalanceTransferService::class)->reverseTransfersForOrder(
+                $order,
+                'Order permanently deleted by user',
+                Auth::id()
+            );
 
             if (!$order->trashed() && $order->payment_status !== 'Cancel') {
                 $this->reverseOrderEffects($order);
             }
+
+            \App\Models\OrderBalanceTransfer::where(function ($query) use ($order) {
+                $query->where('new_order_id', $order->id)
+                    ->orWhere('previous_order_id', $order->id);
+            })->delete();
 
             OrderDetail::withTrashed()
                 ->where('order_id', $order->id)
@@ -894,9 +926,10 @@ class OrderController extends Controller
             $order->forceDelete();
 
             DB::commit();
-            Session::flash('success', __('order.message.delete_success'));
+            $message = __('order.message.delete_success');
+            Session::flash('success', $message);
 
-            return response()->json(['message' => 'success', 'status' => 200]);
+            return response()->json(['message' => 'success', 'status' => 200, 'successMessage' => $message]);
         } catch (ValidationException $e) {
             DB::rollBack();
 
@@ -1760,6 +1793,7 @@ class OrderController extends Controller
             $item->total_commission_title = '$' . number_format((float) ($item->total_commission ?? 0), 2);
             $item->total_discount_title = '$' . number_format((float) ($item->total_discount ?? 0), 2);
             $item->can_reject = $item->payment_status === 'Pending' && (float) ($item->paid_amount ?? 0) <= 0 && !$item->isTransferred();
+            $item->can_delete = in_array($item->payment_status, ['Pending', 'Cancel'], true) && (float) ($item->paid_amount ?? 0) <= 0 && !$item->isTransferred();
             $item->can_add_payment = ($item->payment_status !== 'Cancel' && (float) ($item->remaining_amount ?? 0) > 0 && !$item->isTransferred());
             $item->latest_payment_note = (string) ($item->getLatestPaymentRecord()?->note ?? '');
             $itemDate = $item->order_date;

@@ -7,6 +7,7 @@ use App\Http\Requests\Admin\OtherIncomeCategoryRequest;
 use App\Models\OtherIncomeCategory;
 use App\Services\Tools;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Session;
 
 class OtherIncomeCategoryController extends Controller
 {
@@ -85,7 +86,18 @@ class OtherIncomeCategoryController extends Controller
     {
         $category = OtherIncomeCategory::find($id);
         if ($category && $category->is_system) {
-            return redirect()->back()->with('error', 'System categories cannot be deleted.');
+            $message = 'System categories cannot be deleted.';
+            if (request()->expectsJson() || request()->ajax()) {
+                Session::flash('warning', $message);
+
+                return response()->json([
+                    'message' => 'unsuccess',
+                    'status' => 422,
+                    'error' => $message,
+                ], 422);
+            }
+
+            return redirect()->back()->with('error', $message);
         }
         return $this->tools->onDelete($this->table, $id);
     }
@@ -94,7 +106,18 @@ class OtherIncomeCategoryController extends Controller
     {
         $category = OtherIncomeCategory::withTrashed()->find($id);
         if ($category && $category->is_system) {
-            return redirect()->back()->with('error', 'System categories cannot be permanently purged.');
+            $message = 'System categories cannot be permanently purged.';
+            if (request()->expectsJson() || request()->ajax()) {
+                Session::flash('warning', $message);
+
+                return response()->json([
+                    'message' => 'unsuccess',
+                    'status' => 422,
+                    'error' => $message,
+                ], 422);
+            }
+
+            return redirect()->back()->with('error', $message);
         }
         return $this->tools->onDestroy($this->table, $id);
     }
