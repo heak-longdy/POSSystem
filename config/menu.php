@@ -26,6 +26,17 @@ return [
         'icon' => 'bx-calendar',
     ],
     [
+        'type' => 'single',
+        'active' => 'admin/general-transaction/*',
+        'path' => 'admin/general-transaction/list/1',
+        'permission' => ['general-transaction-view'],
+        'name' => [
+            'en' => 'General Transaction Recording',
+            'km' => 'ការកត់ត្រាប្រតិបត្តិការទូទៅ',
+        ],
+        'icon' => 'bx-receipt',
+    ],
+    [
         'type'  => 'single',
         'active' => 'admin/order-bulk-print,admin/order-bulk-print/*',
         'path' => 'admin/order-bulk-print',
@@ -327,8 +338,8 @@ return [
                 'dropDown' => 'disable',
             ],
             [
-                'active' => 'admin/about/privacy,admin/about/privacy/*,admin/aboutUs,admin/aboutUs/*,admin/uom/*,admin/category/*,admin/supplier/*,admin/setting/invoice,admin/setting/invoice/*,admin/backup,admin/backup/*,admin/position/*,admin/other-income-category,admin/other-income-category/*',
-                'permission' => ['about-view', 'uom-view', 'backup-view'],
+                'active' => 'admin/about/privacy,admin/about/privacy/*,admin/aboutUs,admin/aboutUs/*,admin/uom/*,admin/category/*,admin/supplier/*,admin/setting/invoice,admin/setting/invoice/*,admin/app-setting,admin/app-setting/*,admin/backup,admin/backup/*,admin/position/*,admin/other-income-category,admin/other-income-category/*',
+                'permission' => ['about-view', 'uom-view', 'backup-view', 'app-setting-view'],
                 'name' => [
                     'en' => 'Setting',
                     'km' => 'ការកំណត់',
@@ -394,6 +405,16 @@ return [
                             'km' => 'ការកំណត់វិក្កយបត្រ',
                         ],
                         'icon' => 'bx-receipt',
+                    ],
+                    [
+                        'active' => 'admin/app-setting,admin/app-setting/*',
+                        'path' => 'admin/app-setting/list/1',
+                        'permission' => 'app-setting-view',
+                        'name' => [
+                            'en' => 'App Setting',
+                            'km' => 'ការកំណត់កម្មវិធី',
+                        ],
+                        'icon' => 'bx-slider-alt',
                     ],
                     [
                         'active' => 'admin/backup,admin/backup/*',

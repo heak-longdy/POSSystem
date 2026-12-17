@@ -656,12 +656,12 @@ class UserPermissionTest extends TestCase
         $menu = $response['permissionMenu'];
         $names = PermissionModuleSelection::flatten($menu)->pluck('name')->all();
         $expected = [
-            'Dashboard', 'Product', 'Order', 'Order Bulk Print', 'Remaining Amount', 'Shop', 'Customer',
+            'Dashboard', 'Product', 'Order', 'General Transaction', 'Order Bulk Print', 'Remaining Amount', 'Shop', 'Customer',
             'Stock In', 'Stock Out', 'Stock Transfer', 'Stock On Hand', 'Stock Movement',
             'Report Sales', 'Consolidated Product Quantity', 'Report Inventory Movement', 'Stock On Hand Report',
-            'Staff Expense Report', 'Other Income Report',
+            'Staff Expense Report', 'Other Income Report', 'Income and Expense Report',
             'Staff', 'Staff Expense', 'Other Income', 'User', 'File Manager',
-            'Position', 'Category', 'Other Income Category', 'Supplier', 'UOM', 'Invoice Setting', 'Backup & Restore'
+            'Position', 'Category', 'Other Income Category', 'Supplier', 'UOM', 'Invoice Setting', 'App Setting', 'Backup & Restore'
         ];
         $this->assertSame($expected, $names);
         $groups = $menu->filter(fn ($item) => isset($item['children']))->values();
@@ -669,14 +669,14 @@ class UserPermissionTest extends TestCase
             $groups->map(fn ($item) => $item['label']['en'])->all());
         $this->assertSame(['Stock In', 'Stock Out', 'Stock Transfer', 'Stock On Hand', 'Stock Movement'],
             PermissionModuleSelection::flatten($groups[0]['children'])->pluck('name')->all());
-        $this->assertSame(['Report Sales', 'Consolidated Product Quantity', 'Report Inventory Movement', 'Stock On Hand Report', 'Staff Expense Report', 'Other Income Report'],
+        $this->assertSame(['Report Sales', 'Consolidated Product Quantity', 'Report Inventory Movement', 'Stock On Hand Report', 'Staff Expense Report', 'Other Income Report', 'Income and Expense Report'],
             PermissionModuleSelection::flatten($groups[1]['children'])->pluck('name')->all());
         $settings = $groups[2]['children'];
         $this->assertSame(['Staff', 'Staff Expense', 'Other Income', 'User'],
             $settings->take(4)->map(fn ($item) => $item['module']->name)->all());
         $this->assertSame('File Manager', $settings[4]['module']->name);
         $this->assertSame('Setting', $settings[5]['label']['en']);
-        $this->assertSame(['Position', 'Category', 'Other Income Category', 'Supplier', 'UOM', 'Invoice Setting', 'Backup & Restore'],
+        $this->assertSame(['Position', 'Category', 'Other Income Category', 'Supplier', 'UOM', 'Invoice Setting', 'App Setting', 'Backup & Restore'],
             PermissionModuleSelection::flatten($settings[5]['children'])->pluck('name')->all());
 
         $document = new \DOMDocument();
@@ -763,7 +763,7 @@ class UserPermissionTest extends TestCase
         $settings = $xpath->query('//div[@data-group="ការកំណត់ និងកម្មវិធី"]//div[@data-group="ការកំណត់"]');
         $this->assertSame(1, $settings->length);
         $cards = $xpath->query('.//div[contains(concat(" ", @class, " "), " permissionItem ")]', $settings->item(0));
-        $this->assertSame(7, $cards->length);
+        $this->assertSame(8, $cards->length);
         foreach ($cards as $card) {
             $this->assertStringContainsString('ការកំណត់ និងកម្មវិធី', $card->getAttribute('data-group'));
             $this->assertStringContainsString('Setting & Application', $card->getAttribute('data-group'));

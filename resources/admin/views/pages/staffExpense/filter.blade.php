@@ -82,12 +82,12 @@
                 <div class="select2Group">
                     <select name="type" :id="$id('staff-expense-filter-type')" class="SelectField select2">
                         <option value="">{{ __('staff_expense.filter.all_types') }}</option>
-                        @foreach ($types ?? \App\Enums\ExpenseType::cases() as $typeOption)
+                        @foreach ($types ?? \App\Models\StaffExpense::expenseTypeOptions() as $typeOption)
                             @php
                                 $typeVal = is_object($typeOption) ? $typeOption->value : $typeOption;
                                 $typeLabel = is_object($typeOption) ? $typeOption->label() : $typeOption;
                             @endphp
-                            <option value="{{ $typeVal }}" {{ request('type') == $typeVal ? 'selected' : '' }}>
+                            <option value="{{ $typeVal }}" {{ (string) request('type') !== '' && (string) request('type') === (string) $typeVal ? 'selected' : '' }}>
                                 {{ $typeLabel }}
                             </option>
                         @endforeach

@@ -319,15 +319,16 @@
 
     .order-details-refresh .print-lang-btn {
         height: auto;
-        min-height: 30px;
-        padding: 5px 10px;
-        border-radius: 6px;
+        min-height: 30px !important;
+        padding: 5px 10px !important;
+        border-radius: 6px !important;
         color: #58677c !important;
-        line-height: 1.5;
+        line-height: 1.5 !important;
+        min-width: auto !important;
     }
 
     .order-details-refresh .print-lang-btn.is-active {
-        background: #fff;
+        background: #fff !important;
         color: #2468ae !important;
         border-radius: 30px !important;
         box-shadow: 0 1px 4px #233b6026;
@@ -362,18 +363,18 @@
         display: inline-flex;
         align-items: center;
         gap: 8px;
-        min-height: 36px;
-        padding: 4px 12px 4px 6px;
-        border: 1px solid #e1e8f1;
+        min-height: 36px !important;
+        padding: 4px 12px 4px 6px !important;
+        border: 1px solid #e1e8f1 !important;
         border-radius: 30px !important;
         background: #edf1f7;
-        color: #42536b;
+        color: #42536b !important;
         font-size: 12px;
         font-weight: 600;
         cursor: pointer;
         transition: background-color .18s ease, border-color .18s ease, color .18s ease;
-        white-space: nowrap;
-        line-height: 1.3;
+        white-space: nowrap !important;
+        line-height: 1.3 !important;
     }
 
     .order-details-refresh .print-logo-toggle-btn:hover {
@@ -381,9 +382,9 @@
     }
 
     .order-details-refresh .print-logo-toggle-btn.is-on {
-        background: #eef5fd;
-        border-color: #c5dcf7;
-        color: #2468ae;
+        background: #eef5fd !important;
+        border-color: #c5dcf7 !important;
+        color: #2468ae !important;
     }
 
     .order-details-refresh .print-logo-track {

@@ -45,8 +45,12 @@
                         <select name="type" class="form-select form-select-sm">
                             <option value="">{{ __('staff_expense.filter.all_types') }}</option>
                             @foreach ($types as $type)
-                                <option value="{{ $type->value }}" {{ ($filters['type'] ?? '') == $type->value ? 'selected' : '' }}>
-                                    {{ $type->label() }}
+                                @php
+                                    $typeVal = is_object($type) ? $type->value : $type;
+                                    $typeLabel = is_object($type) ? $type->label() : $type;
+                                @endphp
+                                <option value="{{ $typeVal }}" {{ (string) ($filters['type'] ?? '') !== '' && (string) ($filters['type'] ?? '') === (string) $typeVal ? 'selected' : '' }}>
+                                    {{ $typeLabel }}
                                 </option>
                             @endforeach
                         </select>
@@ -110,12 +114,12 @@
                                     <td>{{ $expenses->firstItem() + $index }}</td>
                                     <td>{{ $item->shop->name ?? __('staff_expense.all_shops') }}</td>
                                     <td>
-                                        <span class="{{ $item->type ? $item->type->badgeClass() : 'badge bg-secondary' }}">
-                                            {{ $item->type ? $item->type->label() : '--' }}
+                                        <span class="{{ \App\Models\StaffExpense::expenseTypeBadgeClass($item->type) }}">
+                                            {{ \App\Models\StaffExpense::expenseTypeLabel($item->type) }}
                                         </span>
                                     </td>
-                                    <td class="font-weight-bold {{ $item->type && $item->type->isDeduction() ? 'text-danger' : 'text-success' }}">
-                                        {{ $item->type && $item->type->isDeduction() ? '-' : '+' }}${{ number_format($item->amount, 2) }}
+                                    <td class="font-weight-bold {{ \App\Models\StaffExpense::isDeductionType($item->type) ? 'text-danger' : 'text-success' }}">
+                                        {{ \App\Models\StaffExpense::isDeductionType($item->type) ? '-' : '+' }}${{ number_format($item->amount, 2) }}
                                     </td>
                                     <td>{{ $item->expense_date ? $item->expense_date->format('Y-m-d') : '--' }}</td>
                                     <td>{{ $item->description ?? '--' }}</td>

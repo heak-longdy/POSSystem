@@ -529,6 +529,8 @@ class PermissionSeeder extends Seeder
         (new OrderBulkPrintPermissionSeeder())->run();
         (new RemainingAmountPermissionSeeder())->run();
         (new OtherIncomePermissionSeeder())->run();
+        (new GeneralTransactionPermissionSeeder())->run();
+        (new AppSettingPermissionSeeder())->run();
         (new IncomeExpenseReportPermissionSeeder())->run();
         (new ConsolidatedProductQuantityPermissionSeeder())->run();
         (new StockOnHandReportPermissionSeeder())->run();
@@ -561,7 +563,7 @@ class PermissionSeeder extends Seeder
             'product' => 'Product', 'download' => 'Download', 'detail' => 'View Detail',
             'full-receive' => 'Fully Received', 'add-payment' => 'Add Payment', 'paid' => 'Payment Status (Paid)'];
         foreach (config('admin_permissions.modules') as $prefix => $name) {
-            $parentName = $name === 'Backup & Restore' ? 'Setting' : null;
+            $parentName = in_array($name, ['Backup & Restore', 'App Setting'], true) ? 'Setting' : null;
             $moduleData = ['name' => $name, 'sort_no' => $this->increaseIndex()];
             if ($parentName) {
                 $moduleData['parent_name'] = $parentName;

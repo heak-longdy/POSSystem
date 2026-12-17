@@ -38,7 +38,10 @@
                                 @php
                                     $typeVal = is_object($type) ? $type->value : $type;
                                     $typeLabel = is_object($type) ? $type->label() : $type;
-                                    $selected = (request('id') && (is_object($data?->type) ? $data?->type->value : $data?->type) == $typeVal) || old('type') == $typeVal;
+                                    $currentType = request('id') ? (string) ($data?->type ?? '') : null;
+                                    $selected = old('type') !== null
+                                        ? (string) old('type') === (string) $typeVal
+                                        : (request('id') && $currentType !== null && (string) $currentType === (string) $typeVal);
                                 @endphp
                                 <option value="{{ $typeVal }}" {!! $selected ? 'selected' : '' !!}>
                                     {{ $typeLabel }}

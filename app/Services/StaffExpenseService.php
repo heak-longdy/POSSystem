@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Enums\ExpenseType;
 use App\Models\StaffExpense;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
@@ -51,10 +50,10 @@ class StaffExpenseService
             ->pluck('total_amount', 'type')
             ->toArray();
 
-        $salary    = (float) ($rawTotals[ExpenseType::SALARY->value] ?? 0);
-        $bonus     = (float) ($rawTotals[ExpenseType::BONUS->value] ?? 0);
-        $deduction = (float) ($rawTotals[ExpenseType::DEDUCTION->value] ?? 0);
-        $other     = (float) ($rawTotals[ExpenseType::OTHER->value] ?? 0);
+        $salary    = (float) ($rawTotals[StaffExpense::TYPE_SALARY] ?? 0);
+        $bonus     = (float) ($rawTotals[StaffExpense::TYPE_BONUS] ?? 0);
+        $deduction = (float) ($rawTotals[StaffExpense::TYPE_DEDUCTION] ?? 0);
+        $other     = (float) ($rawTotals[StaffExpense::TYPE_OTHER] ?? 0);
 
         $grossAdditions = $salary + $bonus + $other;
         $netTotal       = $grossAdditions - $deduction;

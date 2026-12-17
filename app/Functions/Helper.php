@@ -1,5 +1,7 @@
 <?php
 
+use App\Models\AppSetting;
+use App\Support\AppSettingOption;
 use Carbon\Carbon;
 use Illuminate\Support\MessageBag;
 use Illuminate\Support\Facades\Gate;
@@ -159,4 +161,46 @@ function createFormat($date, $format = null)
         return Carbon::now()->format($format);
     }
     return $date->format('Y-m-d');
+}
+
+if (!function_exists('app_setting')) {
+    /**
+     * Dynamically query an active AppSetting value by key, with optional fallback default.
+     */
+    function app_setting(string $key, mixed $default = null): mixed
+    {
+        return AppSetting::safeGetValue($key, $default);
+    }
+}
+
+if (!function_exists('app_setting_options')) {
+    /**
+     * Dynamically query and parse key-label options from AppSetting by key.
+     *
+     * @param  array<int|string, AppSettingOption|string>  $defaults
+     * @param  array<string, string>                       $labelMap
+     * @return array<int, AppSettingOption>
+     */
+    function app_setting_options(string $key, array $defaults = [], array $labelMap = []): array
+    {
+        return AppSetting::getOptions($key, $defaults, $labelMap);
+    }
+}
+
+if (!function_exists('app_setting_label')) {
+    /**
+     * Dynamically resolve a display label for a value stored under an AppSetting key.
+     *
+     * @param  array<int|string, AppSettingOption|string>  $defaults
+     * @param  array<string, string>                       $labelMap
+     */
+    function app_setting_label(
+        string $key,
+        ?string $value,
+        array $defaults = [],
+        array $labelMap = [],
+        string $emptyFallback = '--'
+    ): string {
+        return AppSetting::resolveOptionLabel($key, $value, $defaults, $labelMap, $emptyFallback);
+    }
 }

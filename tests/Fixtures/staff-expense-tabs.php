@@ -13,7 +13,7 @@ Illuminate\Support\Facades\Auth::setUser($user);
 Illuminate\Support\Facades\Gate::before(fn () => true);
 
 $expense = new App\Models\StaffExpense([
-    'type' => App\Enums\ExpenseType::SALARY, 'amount' => 350, 'expense_date' => '2026-11-05',
+    'type' => App\Models\StaffExpense::TYPE_SALARY, 'amount' => 350, 'expense_date' => '2026-11-05',
     'description' => 'Monthly salary', 'status' => 1,
 ]);
 $expense->id = 1;

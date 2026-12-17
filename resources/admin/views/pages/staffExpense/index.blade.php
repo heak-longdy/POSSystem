@@ -389,7 +389,7 @@
             'filterData' => [
                 'status' => $status,
                 'routeName' => $routeName,
-                'types' => $types ?? \App\Enums\ExpenseType::cases(),
+                'types' => $types ?? \App\Models\StaffExpense::expenseTypeOptions(),
             ],
             'showSearch' => true,
             'showSearchButton' => false,

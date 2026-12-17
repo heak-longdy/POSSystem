@@ -730,7 +730,7 @@
                                     <option value="all">{{ __('staff_expense_report.filter.all_types') }}</option>
                                     @foreach ($expenseTypes as $typeOption)
                                         <option value="{{ $typeOption->value }}" {{ ($filters['type'] ?? '') === $typeOption->value ? 'selected' : '' }}>
-                                            {{ __('staff_expense_report.types.' . strtolower($typeOption->value)) }}
+                                            {{ $typeOption->label() }}
                                         </option>
                                     @endforeach
                                 </select>

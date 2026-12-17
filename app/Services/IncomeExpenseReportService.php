@@ -2,7 +2,7 @@
 
 namespace App\Services;
 
-use App\Enums\ExpenseType;
+use App\Models\StaffExpense;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Database\Query\Builder;
@@ -206,7 +206,7 @@ class IncomeExpenseReportService
         return [
             'shops' => DB::table('shops')->where('status', 1)->orderBy('name')->get(['id', 'name']),
             'paymentMethods' => $methods->unique(fn ($method) => mb_strtolower((string) $method))->sort()->values(),
-            'expenseTypes' => ExpenseType::cases(),
+            'expenseTypes' => StaffExpense::expenseTypeOptions(),
         ];
     }
 
@@ -440,18 +440,8 @@ class IncomeExpenseReportService
         $netAmount = round($income - $expense, 2);
 
         $description = $row->description ?: $row->source_label;
-        if ($row->source_key === 'order_income' && $row->selling_price !== null && $row->product_cost !== null && $row->item_qty !== null) {
-            $qtyFormatted = rtrim(rtrim(number_format((float) $row->item_qty, 2, '.', ''), '0'), '.');
-            if ($qtyFormatted === '' || $qtyFormatted === '-0') {
-                $qtyFormatted = '0';
-            }
-            $description = sprintf(
-                '%s (%s × [$%s − $%s])',
-                $description,
-                $qtyFormatted,
-                number_format((float) $row->selling_price, 2),
-                number_format((float) $row->product_cost, 2)
-            );
+        if ($row->source_key === 'order_income' && $row->reference) {
+            $description = sprintf('%s (%s)', $description, $row->reference);
         }
 
         return [
@@ -465,11 +455,11 @@ class IncomeExpenseReportService
             'reference' => $row->reference ?: ('#' . $row->id),
             'description' => $description,
             'shop_id' => $row->shop_id ? (int) $row->shop_id : null,
-            'shop_name' => $row->shop_name ?: __('income_expense_report.filter.head_office'),
+            'shop_name' => $row->shop_name ? $row->shop_name : '—',
             'payment_method' => $row->payment_method ?: '—',
             'expense_type' => $row->expense_type,
             'expense_type_label' => $row->expense_type
-                ? __('staff_expense.type.' . strtolower((string) $row->expense_type))
+                ? StaffExpense::expenseTypeLabel((string) $row->expense_type)
                 : '—',
             'selling_price' => $row->selling_price !== null ? round((float) $row->selling_price, 2) : null,
             'product_cost' => $row->product_cost !== null ? round((float) $row->product_cost, 2) : null,

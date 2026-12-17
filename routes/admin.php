@@ -19,6 +19,7 @@ use App\Http\Controllers\Admin\ServiceController;
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\SettingController;
 use App\Http\Controllers\Admin\InvoiceSettingController;
+use App\Http\Controllers\Admin\AppSettingController;
 use App\Http\Controllers\Admin\BackupController;
 use App\Http\Controllers\Admin\BlogController;
 use App\Http\Controllers\Admin\CustomerController;
@@ -50,6 +51,7 @@ use App\Http\Controllers\Admin\Report\StockOnHandReportController;
 use App\Http\Controllers\Admin\Report\IncomeExpenseReportController;
 use App\Http\Controllers\Admin\OtherIncomeController;
 use App\Http\Controllers\Admin\OtherIncomeCategoryController;
+use App\Http\Controllers\Admin\GeneralTransactionController;
 
 /*
 |--------------------------------------------------------------------------
@@ -142,6 +144,23 @@ Route::middleware(['AdminGuard', \App\Http\Middleware\CheckAdminPermission::clas
         Route::get('customer/detail/{id}', [CustomerController::class, 'detail'])->name('customer-detail');
         Route::get('customer/report', [CustomerController::class, 'report'])->name('customer-report');
         Route::get('report/customer/report', [CustomerController::class, 'report'])->name('report-customer-report');
+
+        // General Transaction Recording
+        Route::group([
+            'prefix' => 'general-transaction',
+            'as' => 'general-transaction-',
+        ], function () {
+            Route::get('list/{status?}', [GeneralTransactionController::class, 'index'])->name('list');
+            Route::get('create', [GeneralTransactionController::class, 'onCreate'])->name('create');
+            Route::get('edit/{id}', [GeneralTransactionController::class, 'onEdit'])->name('edit');
+            Route::get('view/{id}', [GeneralTransactionController::class, 'onView'])->name('view');
+            Route::post('save/{id?}', [GeneralTransactionController::class, 'Save'])->name('save');
+            Route::match(['get', 'post'], 'status/{id}/{status}', [GeneralTransactionController::class, 'updateStatus'])->name('status');
+            Route::post('delete/{id}', [GeneralTransactionController::class, 'delete'])->name('delete');
+            Route::post('restore/{id}', [GeneralTransactionController::class, 'restore'])->name('restore');
+            Route::post('destroy/{id}', [GeneralTransactionController::class, 'destroy'])->name('destroy');
+            Route::get('report', [GeneralTransactionController::class, 'report'])->name('report');
+        });
 
         // CRUD(CustomerPaidController::class, 'customer-paid');
         // Route::get('customer-paid/export', [CustomerPaidController::class, 'export'])->name('customer-paid-export');
@@ -241,6 +260,22 @@ Route::middleware(['AdminGuard', \App\Http\Middleware\CheckAdminPermission::clas
         CRUD(UomController::class, 'uom');
         Route::get('uom/report', [UomController::class, 'report'])->name('uom-report');
         Route::get('report/uom/report', [UomController::class, 'report'])->name('report-uom-report');
+
+        // App Setting
+        Route::group([
+            'prefix' => 'app-setting',
+            'as'     => 'app-setting-',
+        ], function () {
+            Route::get('list/{status?}', [AppSettingController::class, 'index'])->name('list');
+            Route::get('create', [AppSettingController::class, 'onCreate'])->name('create');
+            Route::get('edit/{id}', [AppSettingController::class, 'onEdit'])->name('edit');
+            Route::get('view/{id}', [AppSettingController::class, 'onView'])->name('view');
+            Route::post('save/{id?}', [AppSettingController::class, 'Save'])->name('save');
+            Route::match(['get', 'post'], 'status/{id}/{status}', [AppSettingController::class, 'updateStatus'])->name('status');
+            Route::post('delete/{id}', [AppSettingController::class, 'delete'])->name('delete');
+            Route::post('restore/{id}', [AppSettingController::class, 'restore'])->name('restore');
+            Route::post('destroy/{id}', [AppSettingController::class, 'destroy'])->name('destroy');
+        });
 
         //Select
         Route::group([

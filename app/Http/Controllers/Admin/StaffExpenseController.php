@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Enums\ExpenseType;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StaffExpenseRequest;
 use App\Models\Shop;
@@ -10,6 +9,7 @@ use App\Models\Staff;
 use App\Models\StaffExpense;
 use App\Services\StaffExpenseService;
 use App\Services\Tools;
+use App\Support\AppSettingOption;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 
@@ -81,7 +81,7 @@ class StaffExpenseController extends Controller
         $data['data']      = $query->paginate(50);
         $data['staffList'] = Staff::where('status', 1)->orderBy('name')->get();
         $data['shops']     = Shop::where('status', 1)->orderBy('name')->get();
-        $data['types']     = ExpenseType::cases();
+        $data['types']     = StaffExpense::expenseTypeOptions();
         $data['filters']   = $filters;
         $data['exportUrl'] = route('admin-' . $this->routeName . '-export', request()->query());
 
@@ -107,7 +107,7 @@ class StaffExpenseController extends Controller
         $data['routeName'] = $this->routeName;
         $data['staffList'] = Staff::where('status', 1)->orderBy('name')->get();
         $data['shops']     = Shop::where('status', 1)->orderBy('name')->get();
-        $data['types']     = ExpenseType::cases();
+        $data['types']     = StaffExpense::expenseTypeOptions();
 
         return view($this->layout . 'store', $data);
     }
@@ -122,7 +122,16 @@ class StaffExpenseController extends Controller
         $data['routeName'] = $this->routeName;
         $data['staffList'] = Staff::where('status', 1)->orderBy('name')->get();
         $data['shops']     = Shop::where('status', 1)->orderBy('name')->get();
-        $data['types']     = ExpenseType::cases();
+
+        $types = StaffExpense::expenseTypeOptions();
+        if ($data['data'] && $data['data']->type) {
+            $currentType = (string) $data['data']->type;
+            $existingValues = array_map(fn ($option) => $option->value, $types);
+            if (!in_array($currentType, $existingValues, true)) {
+                $types[] = new AppSettingOption($currentType, StaffExpense::expenseTypeLabel($currentType));
+            }
+        }
+        $data['types'] = $types;
 
         return view($this->layout . 'store', $data);
     }
@@ -204,7 +213,7 @@ class StaffExpenseController extends Controller
             fputcsv($file, $columns);
 
             foreach ($expenses as $index => $expense) {
-                $typeLabel = $expense->type instanceof ExpenseType ? $expense->type->label() : ($expense->type ?? '');
+                $typeLabel = StaffExpense::expenseTypeLabel($expense->type);
                 $expenseDate = $expense->expense_date instanceof Carbon ? $expense->expense_date->format('Y-m-d') : ($expense->expense_date ?? '');
                 fputcsv($file, [
                     $index + 1,
@@ -241,7 +250,7 @@ class StaffExpenseController extends Controller
 
         $expenses = $this->expenseService->getFilteredExpenses($filters, 50);
         $summary  = $this->expenseService->calculateSummary($filters);
-        $types    = ExpenseType::cases();
+        $types    = StaffExpense::expenseTypeOptions();
 
         return view($this->layout . 'staff-history', compact('staff', 'expenses', 'summary', 'types', 'filters'));
     }

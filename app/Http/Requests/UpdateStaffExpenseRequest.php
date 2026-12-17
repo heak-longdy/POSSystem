@@ -2,9 +2,9 @@
 
 namespace App\Http\Requests;
 
-use App\Enums\ExpenseType;
+use App\Models\StaffExpense;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rules\Enum;
+use Illuminate\Validation\Rule;
 
 class UpdateStaffExpenseRequest extends FormRequest
 {
@@ -18,7 +18,7 @@ class UpdateStaffExpenseRequest extends FormRequest
         return [
             'staff_id'     => ['required', 'integer', 'exists:staffs,id'],
             'shop_id'      => ['nullable', 'integer', 'exists:shops,id'],
-            'type'         => ['required', new Enum(ExpenseType::class)],
+            'type'         => ['required', 'string', 'max:30', Rule::in(StaffExpense::expenseTypeValues())],
             'amount'       => ['required', 'numeric', 'min:0.01', 'max:999999999.99'],
             'expense_date' => ['required', 'date', 'date_format:Y-m-d'],
             'description'  => ['nullable', 'string', 'max:1000'],

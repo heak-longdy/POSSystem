@@ -104,6 +104,7 @@ return [
         'position' => 'Position',
         'supplier' => 'Supplier',
         'uom' => 'UOM',
+        'app_setting' => 'App Setting',
     ],
     'permission' => [
         'file-manager-view' => 'View',
@@ -393,5 +394,10 @@ return [
         'position-create' => 'Create',
         'position-update' => 'Update',
         'position-delete' => 'Delete',
+        // app-setting
+        'app-setting-view' => 'View',
+        'app-setting-create' => 'Create',
+        'app-setting-update' => 'Update',
+        'app-setting-delete' => 'Delete',
     ],
 ];

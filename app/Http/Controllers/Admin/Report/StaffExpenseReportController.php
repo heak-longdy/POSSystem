@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Admin\Report;
 
-use App\Enums\ExpenseType;
 use App\Http\Controllers\Controller;
 use App\Models\Shop;
 use App\Models\Staff;
@@ -193,10 +192,10 @@ class StaffExpenseReportController extends Controller
             return (array) $this->formatExpenseRecord($item);
         });
 
-        $salaryTotal    = (float) $formatted->where('type', ExpenseType::SALARY->value)->sum('amount');
-        $bonusTotal     = (float) $formatted->where('type', ExpenseType::BONUS->value)->sum('amount');
-        $deductionTotal = (float) $formatted->where('type', ExpenseType::DEDUCTION->value)->sum('amount');
-        $otherTotal     = (float) $formatted->where('type', ExpenseType::OTHER->value)->sum('amount');
+        $salaryTotal    = (float) $formatted->where('type', StaffExpense::TYPE_SALARY)->sum('amount');
+        $bonusTotal     = (float) $formatted->where('type', StaffExpense::TYPE_BONUS)->sum('amount');
+        $deductionTotal = (float) $formatted->where('type', StaffExpense::TYPE_DEDUCTION)->sum('amount');
+        $otherTotal     = (float) $formatted->where('type', StaffExpense::TYPE_OTHER)->sum('amount');
         $grossTotal     = $salaryTotal + $bonusTotal + $otherTotal;
         $netTotal       = $grossTotal - $deductionTotal;
 
@@ -239,16 +238,10 @@ class StaffExpenseReportController extends Controller
      */
     private function formatExpenseRecord($item)
     {
-        $typeEnum = $item->type instanceof ExpenseType ? $item->type : ExpenseType::tryFrom((string) $item->type);
-        $typeValue = $typeEnum ? $typeEnum->value : (string) $item->type;
-        $typeLabel = match($typeValue) {
-            ExpenseType::SALARY->value    => __('staff_expense_report.types.salary'),
-            ExpenseType::BONUS->value     => __('staff_expense_report.types.bonus'),
-            ExpenseType::DEDUCTION->value => __('staff_expense_report.types.deduction'),
-            default                       => __('staff_expense_report.types.other'),
-        };
-        $badgeClass = $typeEnum ? $typeEnum->badgeClass() : 'badge bg-secondary';
-        $isDeduction = $typeEnum ? $typeEnum->isDeduction() : ($typeValue === 'Deduction');
+        $typeValue = trim((string) $item->type);
+        $typeLabel = StaffExpense::expenseTypeLabel($typeValue);
+        $badgeClass = StaffExpense::expenseTypeBadgeClass($typeValue);
+        $isDeduction = StaffExpense::isDeductionType($typeValue);
 
         return (object) [
             'id'                     => $item->id,
@@ -402,15 +395,15 @@ class StaffExpenseReportController extends Controller
         $otherTotal = 0.0;
         $staffCounts = [];
         $typeCounts = [
-            ExpenseType::SALARY->value    => 0,
-            ExpenseType::BONUS->value     => 0,
-            ExpenseType::DEDUCTION->value => 0,
-            ExpenseType::OTHER->value     => 0,
+            StaffExpense::TYPE_SALARY    => 0,
+            StaffExpense::TYPE_BONUS     => 0,
+            StaffExpense::TYPE_DEDUCTION => 0,
+            StaffExpense::TYPE_OTHER     => 0,
         ];
 
         foreach ($expenses as $item) {
             $amt = (float) ($item->amount ?? 0);
-            $type = $item->type instanceof ExpenseType ? $item->type->value : (string) $item->type;
+            $type = (string) $item->type;
 
             if ($item->staff_id) {
                 $staffCounts[$item->staff_id] = ($staffCounts[$item->staff_id] ?? 0) + $amt;
@@ -421,13 +414,13 @@ class StaffExpenseReportController extends Controller
             }
 
             switch ($type) {
-                case ExpenseType::SALARY->value:
+                case StaffExpense::TYPE_SALARY:
                     $salaryTotal += $amt;
                     break;
-                case ExpenseType::BONUS->value:
+                case StaffExpense::TYPE_BONUS:
                     $bonusTotal += $amt;
                     break;
-                case ExpenseType::DEDUCTION->value:
+                case StaffExpense::TYPE_DEDUCTION:
                     $deductionTotal += $amt;
                     break;
                 default:
@@ -499,7 +492,7 @@ class StaffExpenseReportController extends Controller
 
             foreach ($dayExpenses as $item) {
                 $amt = (float) ($item->amount ?? 0);
-                $type = $item->type instanceof ExpenseType ? $item->type->value : (string) $item->type;
+                $type = (string) $item->type;
 
                 if ($item->staff_id) {
                     $staffName = $item->staff?->name ?: ('Staff #' . $item->staff_id);
@@ -512,13 +505,13 @@ class StaffExpenseReportController extends Controller
                 }
 
                 switch ($type) {
-                    case ExpenseType::SALARY->value:
+                    case StaffExpense::TYPE_SALARY:
                         $salary += $amt;
                         break;
-                    case ExpenseType::BONUS->value:
+                    case StaffExpense::TYPE_BONUS:
                         $bonus += $amt;
                         break;
-                    case ExpenseType::DEDUCTION->value:
+                    case StaffExpense::TYPE_DEDUCTION:
                         $deduction += $amt;
                         break;
                     default:
@@ -603,7 +596,7 @@ class StaffExpenseReportController extends Controller
 
             foreach ($monthExpenses as $item) {
                 $amt = (float) ($item->amount ?? 0);
-                $type = $item->type instanceof ExpenseType ? $item->type->value : (string) $item->type;
+                $type = (string) $item->type;
 
                 if ($item->expense_date) {
                     $dayStr = is_object($item->expense_date) ? $item->expense_date->format('Y-m-d') : Carbon::parse($item->expense_date)->format('Y-m-d');
@@ -621,13 +614,13 @@ class StaffExpenseReportController extends Controller
                 }
 
                 switch ($type) {
-                    case ExpenseType::SALARY->value:
+                    case StaffExpense::TYPE_SALARY:
                         $salary += $amt;
                         break;
-                    case ExpenseType::BONUS->value:
+                    case StaffExpense::TYPE_BONUS:
                         $bonus += $amt;
                         break;
-                    case ExpenseType::DEDUCTION->value:
+                    case StaffExpense::TYPE_DEDUCTION:
                         $deduction += $amt;
                         break;
                     default:
@@ -805,7 +798,7 @@ class StaffExpenseReportController extends Controller
     {
         $staffList = Staff::where('status', 1)->orderBy('name', 'asc')->get(['id', 'name', 'phone_number']);
         $shops     = Shop::where('status', 1)->orderBy('name', 'asc')->get(['id', 'name']);
-        $expenseTypes = ExpenseType::cases();
+        $expenseTypes = StaffExpense::expenseTypeOptions();
 
         return [
             'staffList'    => $staffList,

@@ -77,6 +77,7 @@ return [
         'position' => 'តួនាទី',
         'supplier' => 'អ្នកផ្គត់ផ្គង់',
         'uom' => 'ខ្នាត',
+        'app_setting' => 'ការកំណត់កម្មវិធី',
     ],
     'permission' => [
         'file-manager-view' => 'មើល',
@@ -175,5 +176,9 @@ return [
         'position-create' => 'បង្កើត',
         'position-update' => 'កែប្រែ',
         'position-delete' => 'លុប',
+        'app-setting-view' => 'មើល',
+        'app-setting-create' => 'បង្កើត',
+        'app-setting-update' => 'កែប្រែ',
+        'app-setting-delete' => 'លុប',
     ],
 ];
