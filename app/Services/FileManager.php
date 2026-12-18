@@ -2,8 +2,10 @@
 
 namespace App\Services;
 
+use App\Models\User;
 use Exception;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
@@ -32,48 +34,98 @@ class FileManager
         return view('admin::file-manager.index');
     }
 
+    private function currentUser(): ?User
+    {
+        $user = auth()->user();
+
+        return $user instanceof User ? $user : null;
+    }
+
+    private function applyDataAccessScope(Builder $query, string $column = 'user_id'): Builder
+    {
+        $user = $this->currentUser();
+
+        if (!$user || $user->hasFullDataAccess()) {
+            return $query;
+        }
+
+        return $query->where($column, $user->id);
+    }
+
+    private function canAccessRecord(?object $record): bool
+    {
+        $user = $this->currentUser();
+        if (!$user) {
+            return false;
+        }
+
+        if ($user->hasFullDataAccess()) {
+            return true;
+        }
+
+        return $record !== null
+            && $record->user_id !== null
+            && (int) $record->user_id === (int) $user->id;
+    }
+
+    private function authorizeFolderReference(mixed $folderId, bool $activeOnly = true): object
+    {
+        $query = DB::table($this->folder)->where('id', $folderId);
+        if ($activeOnly) {
+            $query->whereNull('deleted_at');
+        }
+
+        $folder = $query->first();
+        if (!$folder) {
+            abort(404, 'folder_not_found');
+        }
+
+        if (!$this->canAccessRecord($folder)) {
+            abort(403, 'Unauthorized access to folder.');
+        }
+
+        return $folder;
+    }
+
+    private function buildListingQuery(Request $request, string $table, string $parentColumn, bool $onlyTrash): Builder
+    {
+        $query = DB::table($table)
+            ->when($request->filled('q'), function ($query) use ($request) {
+                $query->where('name', 'like', '%' . $request->input('q') . '%');
+            })
+            ->when(!$onlyTrash, function ($query) use ($request, $parentColumn) {
+                $query
+                    ->when($request->filled('folder_id'), function ($query) use ($request, $parentColumn) {
+                        $query->where($parentColumn, $request->input('folder_id'));
+                    })
+                    ->when(!$request->filled('folder_id') && !$request->filled('q'), function ($query) use ($parentColumn) {
+                        $query->whereNull($parentColumn);
+                    })
+                    ->whereNull('deleted_at');
+            })
+            ->when($onlyTrash, function ($query) {
+                $query->whereNotNull('deleted_at');
+            });
+
+        return $this->applyDataAccessScope($query)
+            ->orderByDesc('created_at');
+    }
+
     /**
      * @param Request $request
      * @return \Illuminate\Http\JsonResponse
      */
     public function first(Request $request)
     {
-        $data['folders'] = DB::table($this->folder)
-            ->when(request('q'), function ($query) {
-                $query->where('name', 'like', '%' . request('q') . '%');
-            })
-            ->when(!request('only_trash'), function ($query) {
-                $query
-                    ->when(request('folder_id'), function ($query) {
-                        $query->whereParentId(request('folder_id'));
-                    })
-                    ->when(!request('folder_id') && !request('q'), function ($query) {
-                        $query->whereNull('parent_id');
-                    })->whereNull('deleted_at');
-            })
-            ->when(request('only_trash'), function ($query) {
-                $query->whereNotNull('deleted_at');
-            })
-            ->orderByDesc('created_at')
+        $onlyTrash = $request->boolean('only_trash');
+        if ($request->filled('folder_id')) {
+            $this->authorizeFolderReference($request->input('folder_id'), !$onlyTrash);
+        }
+
+        $data['folders'] = $this->buildListingQuery($request, $this->folder, 'parent_id', $onlyTrash)
             ->get();
 
-        $data['files'] = DB::table($this->fileManager)
-            ->when(request('q'), function ($query) {
-                $query->where('name', 'like', '%' . request('q') . '%');
-            })
-            ->when(!request('only_trash'), function ($query) {
-                $query
-                    ->when(request('folder_id'), function ($query) {
-                        $query->whereFolderId(request('folder_id'));
-                    })
-                    ->when(!request('folder_id') && !request('q'), function ($query) {
-                        $query->whereNull('folder_id');
-                    })->whereNull('deleted_at');
-            })
-            ->when(request('only_trash'), function ($query) {
-                $query->whereNotNull('deleted_at');
-            })
-            ->orderByDesc('created_at')
+        $data['files'] = $this->buildListingQuery($request, $this->fileManager, 'folder_id', $onlyTrash)
             ->paginate($this->perPage);
 
         $data['base_path'] = asset('file_manager');
@@ -86,23 +138,12 @@ class FileManager
      */
     public function getFiles(Request $request)
     {
-        $data['files'] = DB::table($this->fileManager)
-            ->when(request('q'), function ($query) {
-                $query->where('name', 'like', '%' . request('q') . '%');
-            })
-            ->when(!request('only_trash'), function ($query) {
-                $query
-                    ->when(request('folder_id'), function ($query) {
-                        $query->whereFolderId(request('folder_id'));
-                    })
-                    ->when(!request('folder_id') && !request('q'), function ($query) {
-                        $query->whereNull('folder_id');
-                    })->whereNull('deleted_at');
-            })
-            ->when(request('only_trash'), function ($query) {
-                $query->whereNotNull('deleted_at');
-            })
-            ->orderByDesc('created_at')
+        $onlyTrash = $request->boolean('only_trash');
+        if ($request->filled('folder_id')) {
+            $this->authorizeFolderReference($request->input('folder_id'), !$onlyTrash);
+        }
+
+        $data['files'] = $this->buildListingQuery($request, $this->fileManager, 'folder_id', $onlyTrash)
             ->paginate($this->perPage);
 
         return response()->json($data);
@@ -115,7 +156,11 @@ class FileManager
      */
     public function getFolders(Request $request)
     {
-        $folders = DB::table($this->folder);
+        if ($request->filled('parent_id')) {
+            $this->authorizeFolderReference($request->input('parent_id'), false);
+        }
+
+        $folders = $this->applyDataAccessScope(DB::table($this->folder));
         if ($request->has('parent_id')) {
             $folders = $folders->where('parent_id', $request->parent_id);
         }
@@ -133,6 +178,9 @@ class FileManager
         if (!$file) {
             return response()->json(['message' => 'file_not_found'], 404);
         }
+        if (!$this->canAccessRecord($file)) {
+            abort(403, 'Unauthorized access to file.');
+        }
         return response()->file(asset('file_managers/' . $file->path));
     }
 
@@ -148,6 +196,7 @@ class FileManager
     {
         $validate = Validator::make($request->all(), [
             'file' => 'required',
+            'folder_id' => 'nullable|integer',
         ], [
             'file.required' => 'files_required'
         ]);
@@ -156,7 +205,19 @@ class FileManager
             return response()->json(['message' => $validate->errors()], 422);
         }
 
-        $uploadedFile = $this->upload($request->file('file'), $request->folder_name);
+        if ($request->filled('folder_id')) {
+            $this->authorizeFolderReference($request->input('folder_id'), true);
+        }
+
+        $folderName = $request->input('folder_name');
+        if ($folderName !== null && (str_contains((string) $folderName, '..') || str_contains((string) $folderName, '\\'))) {
+            return response()->json(['message' => ['folder_name' => ['Invalid folder name.']]], 422);
+        }
+
+        $uploadedFile = $this->upload($request->file('file'), $folderName);
+        if ($uploadedFile instanceof \Illuminate\Http\JsonResponse) {
+            return $uploadedFile;
+        }
         // foreach ($uploadedFile as $file) {
         DB::table($this->fileManager)->insert([
             'user_id' => auth()->id() ?? null,
@@ -266,9 +327,12 @@ class FileManager
     {
         $file = DB::table($this->fileManager)->find($request->file_id);
         if ($file == null) return response()->json(['message' => 'file_not_found'], 404);
-        // if ($file->user_id != auth()->id()) return response()->json(['message' => 'file_not_found'], 404);
+        if (!$this->canAccessRecord($file)) {
+            abort(403, 'Unauthorized access to file.');
+        }
+
         try {
-            if ($request->to_trash && $request->to_trash == 'true') {
+            if ($request->boolean('to_trash')) {
                 DB::table($this->fileManager)->whereId($request->file_id)->update([
                     'deleted_at' => now(),
                     'updated_at' => now(),
@@ -283,28 +347,43 @@ class FileManager
         }
     }
 
-    public function createFolder(Request $request)
+    private function validateFolderName(Request $request, mixed $parentId, ?int $ignoreFolderId = null)
     {
-        $validate = Validator::make($request->all(), [
-            'name' => [
-                'bail',
-                'required',
-                Rule::unique('folders')
-                    ->where(function ($query) {
-                        $query
-                            ->when(request('parent_id'), function ($query) {
-                                $query->where('parent_id', request('parent_id'));
-                            })
-                            ->when(!request('parent_id'), function ($query) {
-                                $query->whereNull('parent_id');
-                            });
-                    })
-                    ->where('name', request('name'))
-            ],
+        $user = $this->currentUser();
+        $scopeToOwnUser = $user && $user->hasOwnDataAccessOnly();
+
+        $uniqueRule = Rule::unique('folders')
+            ->where(function ($query) use ($parentId, $scopeToOwnUser, $user) {
+                $query->whereNull('deleted_at');
+                if ($parentId) {
+                    $query->where('parent_id', $parentId);
+                } else {
+                    $query->whereNull('parent_id');
+                }
+                if ($scopeToOwnUser) {
+                    $query->where('user_id', $user->id);
+                }
+            });
+
+        if ($ignoreFolderId !== null) {
+            $uniqueRule->ignore($ignoreFolderId, 'id');
+        }
+
+        return Validator::make($request->all(), [
+            'name' => ['bail', 'required', $uniqueRule],
         ], [
             'name.required' => __('file-manager.create-folder.message.name_required'),
             'name.unique' => __('file-manager.create-folder.message.name_unique'),
         ]);
+    }
+
+    public function createFolder(Request $request)
+    {
+        if ($request->filled('parent_id')) {
+            $this->authorizeFolderReference($request->input('parent_id'), true);
+        }
+
+        $validate = $this->validateFolderName($request, $request->input('parent_id'));
 
         if ($validate->fails()) {
             return response()->json(['message' => $validate->errors()], 422);
@@ -329,34 +408,26 @@ class FileManager
 
     public function renameFolder(Request $request)
     {
-        $validate = Validator::make($request->all(), [
-            'name' => [
-                'bail',
-                'required',
-                Rule::unique('folders')
-                    ->ignore(request('folder_id'), 'id')
-                    ->where(function ($query) {
-                        $query
-                            ->when(request('parent_id'), function ($query) {
-                                $query->where('parent_id', request('parent_id'));
-                            })
-                            ->when(!request('parent_id'), function ($query) {
-                                $query->whereNull('parent_id');
-                            });
-                    })
-                    ->where('name', request('name'))
-            ],
-        ], [
-            'name.required' => __('file-manager.create-folder.message.name_required'),
-            'name.unique' => __('file-manager.create-folder.message.name_unique'),
-        ]);
+        $folder = DB::table($this->folder)
+            ->whereNull('deleted_at')
+            ->find($request->input('folder_id'));
+
+        if (!$folder) {
+            return response()->json(['message' => 'folder_not_found'], 404);
+        }
+
+        if (!$this->canAccessRecord($folder)) {
+            abort(403, 'Unauthorized access to folder.');
+        }
+
+        $validate = $this->validateFolderName($request, $folder->parent_id, (int) $folder->id);
 
         if ($validate->fails()) {
             return response()->json(['message' => $validate->errors()], 422);
         }
 
         try {
-            DB::table($this->folder)->where('id', request('folder_id'))->update([
+            DB::table($this->folder)->where('id', $folder->id)->update([
                 'name' => $request->name,
                 'updated_at' => now(),
             ]);
@@ -371,11 +442,14 @@ class FileManager
      */
     public function deleteFolder(Request $request)
     {
-        $file = DB::table($this->folder)->find($request->folder_id);
-        if ($file == null) return response()->json(['message' => 'folder_not_found'], 404);
-        // if ($file->user_id != auth()->id()) return response()->json(['message' => 'file_not_found'], 404);
+        $folder = DB::table($this->folder)->find($request->folder_id);
+        if ($folder == null) return response()->json(['message' => 'folder_not_found'], 404);
+        if (!$this->canAccessRecord($folder)) {
+            abort(403, 'Unauthorized access to folder.');
+        }
+
         try {
-            if ($request->to_trash && $request->to_trash == 'true') {
+            if ($request->boolean('to_trash')) {
                 DB::table($this->folder)->whereId($request->folder_id)->update([
                     'deleted_at' => now(),
                     'updated_at' => now(),
@@ -389,32 +463,100 @@ class FileManager
         }
     }
 
+    private function resolveAuthorizedBulkItems(array $items): array
+    {
+        $trashedFiles = [];
+        $trashedFolderIds = [];
+
+        foreach ($items as $item) {
+            $itemArr = is_array($item) ? $item : (array) $item;
+            $itemId = $itemArr['id'] ?? null;
+            if (!$itemId) {
+                continue;
+            }
+
+            $isFile = array_key_exists('folder_id', $itemArr)
+                || array_key_exists('path', $itemArr)
+                || array_key_exists('extension', $itemArr);
+
+            if ($isFile) {
+                $file = DB::table($this->fileManager)->where('id', $itemId)->first();
+                if ($file) {
+                    if (!$this->canAccessRecord($file)) {
+                        abort(403, 'Unauthorized access to file.');
+                    }
+                    if ($file->deleted_at !== null) {
+                        $trashedFiles[$file->id] = $file;
+                    }
+                }
+            } else {
+                $folder = DB::table($this->folder)->where('id', $itemId)->first();
+                if ($folder) {
+                    if (!$this->canAccessRecord($folder)) {
+                        abort(403, 'Unauthorized access to folder.');
+                    }
+                    if ($folder->deleted_at !== null) {
+                        $trashedFolderIds[] = $folder->id;
+                    }
+                }
+            }
+        }
+
+        return [
+            'files' => array_values($trashedFiles),
+            'folder_ids' => array_values(array_unique($trashedFolderIds)),
+        ];
+    }
+
     /**
      * Delete All
      */
     public function deleteAll(Request $request)
     {
-        if (!isset($request->all) && !isset($request->data)) return response()->json(['message' => 'data_not_found'], 404);
+        $isAll = $request->boolean('all');
+        $items = $request->input('data');
+
+        if (!$isAll && (!is_array($items) || count($items) === 0)) {
+            return response()->json(['message' => 'data_not_found'], 404);
+        }
+
+        $authorized = $isAll ? null : $this->resolveAuthorizedBulkItems($items);
+
         DB::beginTransaction();
         try {
-            if (isset($request->all)) {
-                $files = DB::table($this->fileManager)->whereNotNull('deleted_at')->get();
-                DB::table($this->fileManager)->whereNotNull('deleted_at')->delete();
-                DB::table($this->folder)->whereNotNull('deleted_at')->delete();
-                foreach ($files as $file) {
-                    File::delete($this->fileStorePath . $file->path);
-                }
+            if ($isAll) {
+                $files = $this->applyDataAccessScope(
+                    DB::table($this->fileManager)->whereNotNull('deleted_at')
+                )->get();
+
+                $this->applyDataAccessScope(
+                    DB::table($this->fileManager)->whereNotNull('deleted_at')
+                )->delete();
+
+                $this->applyDataAccessScope(
+                    DB::table($this->folder)->whereNotNull('deleted_at')
+                )->delete();
             } else {
-                foreach ($request->data as $item) {
-                    if (property_exists((object)$item, 'folder_id')) {
-                        DB::table($this->fileManager)->whereNotNull('deleted_at')->whereId($item['id'])->delete();
-                        File::delete($this->fileStorePath . $item['path']);
-                    } else {
-                        DB::table($this->folder)->whereNotNull('deleted_at')->whereId($item['id'])->delete();
-                    }
+                $files = $authorized['files'];
+                $fileIds = array_map(fn ($file) => $file->id, $files);
+                $folderIds = $authorized['folder_ids'];
+
+                if (!empty($fileIds)) {
+                    DB::table($this->fileManager)->whereNotNull('deleted_at')->whereIn('id', $fileIds)->delete();
+                }
+                if (!empty($folderIds)) {
+                    DB::table($this->folder)->whereNotNull('deleted_at')->whereIn('id', $folderIds)->delete();
                 }
             }
+
             DB::commit();
+
+            foreach ($files as $file) {
+                if (!empty($file->path)) {
+                    File::delete($this->fileStorePath . $file->path);
+                }
+            }
+
             return response()->json(['message' => 'all_deleted']);
         } catch (Exception $error) {
             DB::rollBack();
@@ -427,30 +569,47 @@ class FileManager
      */
     public function restoreAll(Request $request)
     {
-        if (!isset($request->all) && !isset($request->data)) return response()->json(['message' => 'data_not_found'], 404);
+        $isAll = $request->boolean('all');
+        $items = $request->input('data');
+
+        if (!$isAll && (!is_array($items) || count($items) === 0)) {
+            return response()->json(['message' => 'data_not_found'], 404);
+        }
+
+        $authorized = $isAll ? null : $this->resolveAuthorizedBulkItems($items);
+
         DB::beginTransaction();
         try {
             $restoreData = [
                 'deleted_at' => null,
                 'updated_at' => now(),
             ];
-            if (isset($request->all)) {
-                DB::table($this->fileManager)->whereNotNull('deleted_at')->update($restoreData);
-                DB::table($this->folder)->whereNotNull('deleted_at')->update($restoreData);
+
+            if ($isAll) {
+                $this->applyDataAccessScope(
+                    DB::table($this->fileManager)->whereNotNull('deleted_at')
+                )->update($restoreData);
+
+                $this->applyDataAccessScope(
+                    DB::table($this->folder)->whereNotNull('deleted_at')
+                )->update($restoreData);
             } else {
-                foreach ($request->data as $item) {
-                    if (property_exists((object)$item, 'folder_id')) {
-                        DB::table($this->fileManager)->whereNotNull('deleted_at')->whereId($item['id'])->update($restoreData);
-                    } else {
-                        DB::table($this->folder)->whereNotNull('deleted_at')->whereId($item['id'])->update($restoreData);
-                    }
+                $fileIds = array_map(fn ($file) => $file->id, $authorized['files']);
+                $folderIds = $authorized['folder_ids'];
+
+                if (!empty($fileIds)) {
+                    DB::table($this->fileManager)->whereNotNull('deleted_at')->whereIn('id', $fileIds)->update($restoreData);
+                }
+                if (!empty($folderIds)) {
+                    DB::table($this->folder)->whereNotNull('deleted_at')->whereIn('id', $folderIds)->update($restoreData);
                 }
             }
+
             DB::commit();
             return response()->json(['message' => 'all_restored']);
         } catch (Exception $error) {
             DB::rollBack();
-            return response()->json(['message' => $error->getLine()], 500);
+            return response()->json(['message' => $error->getMessage()], 500);
         }
     }
 }
